@@ -222,6 +222,7 @@ export interface DashboardResponse {
   decisionBracket: DecisionBracket | null;
   plannedEarlierTasks: Task[];
   vaultFiles: VaultFileSummary[];
+  vaultStats: { total: number; normal: number; private: number };
   habits: HabitItem[];
   todayReflection: string;
   nowPhnomPenh: string;

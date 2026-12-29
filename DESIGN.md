@@ -5,7 +5,7 @@ Before any UI edit, follow the [shared Nexus pipeline](myvault/01-Agent-Pipeline
 ## Visual & Theme Contract
 - **Locked Linear Dark Mode Only** (`data-palette="linear" data-mode="dark"`, `color-scheme: dark`):
   - Canvas `#08090a`, chrome `#0c0d0f`, card `#111215`, secondary `#16181c`, chip `#1e2026`, hover `#191b20`.
-  - Borders `rgba(255,255,255,0.08)` and controls `rgba(255,255,255,0.22)` (>=3:1 contrast).
+  - Borders `rgba(255,255,255,0.08)` and controls `rgba(255,255,255,0.38)` (>=3:1 contrast).
   - Text bright `#f5f5f7`, body `#c8cbd0`, muted `#8a8f98`, primary `#f4f4f6` on `#090a0c`.
   - Status dots: emerald `#46e396`, amber `#f5b955`, rose `#ff7b88`, private `#9dbdfb`.
   - Radii strictly on scale: `6 / 8 / 12 / 16 px` (`50%` for circular LED dots). Zero Light, Classic, or Neon switchers.

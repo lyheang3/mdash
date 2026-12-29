@@ -16,7 +16,7 @@ Linear Dark is the sole active appearance (`data-palette="linear" data-mode="dar
 | `--card2` | `#16181c` | Secondary inset surface |
 | `--chip` | `#1e2026` | Badges, keys, unlit LED tracks |
 | `--hover` | `#191b20` | Subtle hover fill |
-| `--border` / `--control-border` | `rgba(255,255,255,0.08)` / `0.22` | Hairlines and >=3:1 control boundaries |
+| `--border` / `--control-border` | `rgba(255,255,255,0.08)` / `0.38` | Hairlines and >=3:1 control boundaries |
 | `--text-bright` / `--text` / `--muted` | `#f5f5f7` / `#c8cbd0` / `#8a8f98` | Typography hierarchy |
 | `--primary` / `--accent-fg` | `#f4f4f6` / `#090a0c` | Primary commitment action |
 | `--green` / `--amber` / `--rose` / `--private` | `#46e396` / `#f5b955` / `#ff7b88` / `#9dbdfb` | Status LEDs and pills |
@@ -40,5 +40,5 @@ Linear Dark is the sole active appearance (`data-palette="linear" data-mode="dar
 ## Controls, privacy, and verification checks
 - Radii strictly `6 / 8 / 12 / 16 px` (`50%` circular LED dots). No `transition: all`, no raw `#hex` in `.tsx`, no `Sparkles`, no emoji in chrome, consistent button wording (`Save`, `Cancel`, `Start`, `Add`).
 - Mobile coarse-pointer activity cells stay compact (`13–14px`) with `44×44px` `<` / `>` day-steppers; `<InteractiveVelocityChart />` and Home Lab RTT sparkline support both pointer and keyboard (`ArrowLeft`/`ArrowRight`/`Home`/`End`/`Escape`) scrubbing.
-- Vault clears private notes from state and DOM when leaving slide 06 (`!active && !dirty && note?.visibility === 'private'`).
+- Vault clears private notes from state and DOM when leaving slide 06 (`!active && note?.visibility === 'private'`).
 - Gates: `bunx tsc --noEmit`, `bun run build`, `bun test` (46/46), `count-finish.mjs --fail-on warning --radius 6,8,12,16`, and zero legacy brand hits.

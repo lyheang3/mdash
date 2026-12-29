@@ -420,7 +420,10 @@ test('explicit sync imports only tagged open entries and skips private notes', a
     path: 'Private.md', content: '---\nvisibility: private\n---\n# Personal\n- [ ] Secret #inbox',
   });
   expect(privateNote).toMatchObject({ title: 'Personal', visibility: 'private' });
-  expect((await request('dashboard')).vaultFiles[0]).toMatchObject({ title: 'Personal', visibility: 'private' });
+  expect((await request('vault/files'))[0]).toMatchObject({ title: 'Personal', visibility: 'private' });
+  const dash = await request('dashboard');
+  expect(dash.vaultFiles).toEqual([]);
+  expect(dash.vaultStats).toEqual({ total: 1, normal: 0, private: 1 });
   const original = '- [ ] Existing #inbox\n- [ ] Untagged\n';
   await request('vault/file', 'PUT', {
     path,

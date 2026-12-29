@@ -67,8 +67,9 @@ export function HomeLabView({ active }: { active: boolean }) {
     [data],
   );
   const homelabSummary = data.projectSummaries.find((s) => s.slug === 'homelab');
-  const privateNotes = data.vaultFiles.filter((f) => f.visibility === 'private').length;
-  const normalNotes = data.vaultFiles.length - privateNotes;
+  const totalNotes = data.vaultStats.total;
+  const normalNotes = data.vaultStats.normal;
+  const privateNotes = data.vaultStats.private;
   const budgetPct = data.cost.budgetLimitUsd > 0 ? (data.cost.totalCostUsd / data.cost.budgetLimitUsd) * 100 : 0;
 
   const currentIdx = samples.length
@@ -78,6 +79,9 @@ export function HomeLabView({ active }: { active: boolean }) {
     : -1;
   const activeSample = currentIdx >= 0 ? samples[currentIdx] : null;
   const latestMs = samples.length ? samples[samples.length - 1].ms : 0;
+  const maxObservedMs = samples.length
+    ? Number(Math.max(...samples.map((s) => s.ms)).toFixed(1))
+    : 0;
   const avgMs = samples.length
     ? Number((samples.reduce((s, item) => s + item.ms, 0) / samples.length).toFixed(1))
     : 0;
@@ -102,11 +106,19 @@ export function HomeLabView({ active }: { active: boolean }) {
     return { points, line, area, maxMs };
   }, [samples]);
 
-  function scrubClientX(clientX: number) {
+  function scrubClientX(clientX: number, clientY = 0) {
     const svg = svgRef.current;
     if (!svg || !samples.length) return;
+    if (samples.length === 1) {
+      setSelectedIndex(0);
+      return;
+    }
+    const ctm = svg.getScreenCTM?.();
     const rect = svg.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    const svgX = ctm
+      ? new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse()).x
+      : ((clientX - rect.left) / Math.max(1, rect.width)) * SPARK_W;
+    const ratio = Math.max(0, Math.min(1, (svgX - SPARK_PAD) / Math.max(1, SPARK_W - SPARK_PAD * 2)));
     setSelectedIndex(Math.round(ratio * (samples.length - 1)));
   }
 
@@ -182,7 +194,7 @@ export function HomeLabView({ active }: { active: boolean }) {
           <div className="rtt-console" data-prevent-drag="true">
             <div className="velocity-readout font-mono" aria-live="polite">
               <span>{activeSample ? `${activeSample.time} · ${activeSample.ms.toFixed(1)} ms` : '—'}</span>
-              <span>MAX {spark.maxMs} ms · PORT {data.system.port}</span>
+              <span>MAX {maxObservedMs.toFixed(1)} ms · PORT {data.system.port}</span>
             </div>
             <svg
               ref={svgRef}
@@ -196,9 +208,9 @@ export function HomeLabView({ active }: { active: boolean }) {
               aria-valuenow={Math.max(0, currentIdx)}
               aria-valuetext={activeSample ? `${activeSample.time}, ${activeSample.ms.toFixed(1)} milliseconds` : 'No samples'}
               onKeyDown={onSparkKey}
-              onPointerDown={(e) => scrubClientX(e.clientX)}
+              onPointerDown={(e) => scrubClientX(e.clientX, e.clientY)}
               onPointerMove={(e) => {
-                if (e.buttons > 0 || e.pointerType !== 'touch') scrubClientX(e.clientX);
+                if (e.buttons > 0 || e.pointerType !== 'touch') scrubClientX(e.clientX, e.clientY);
               }}
             >
               {[0.33, 0.66, 1].map((f) => {
@@ -287,15 +299,15 @@ export function HomeLabView({ active }: { active: boolean }) {
             <span className="font-mono nx-muted">myvault/</span>
           </div>
           <div className="homelab-stat font-mono">
-            <strong><SubtleNumber value={data.vaultFiles.length} /></strong>
+            <strong><SubtleNumber value={totalNotes} /></strong>
             <span>files</span>
           </div>
           <SegmentedLedMeter
             value={normalNotes}
-            max={Math.max(1, data.vaultFiles.length)}
+            max={Math.max(1, totalNotes)}
             label="Public vs private vault files"
             tone="neutral"
-            readout={`[${normalNotes}/${data.vaultFiles.length}]`}
+            readout={`[${normalNotes}/${totalNotes}]`}
           />
           <small className="font-mono">{normalNotes} normal · {privateNotes} private</small>
         </section>

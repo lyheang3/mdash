@@ -172,12 +172,15 @@ export function VaultView({
   }, [active, initialPath]);
 
   useLayoutEffect(() => {
-    if (!active && !dirty && note?.visibility === 'private') {
+    if (active) return;
+    setFiles([]);
+    if (note?.visibility === 'private') {
       setNote(null);
       setContent('');
+      setEditing(false);
       setSaveError('');
     }
-  }, [active, dirty, note]);
+  }, [active, note]);
 
   useEffect(() => {
     if (!dirty) return;

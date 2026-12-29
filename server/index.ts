@@ -108,6 +108,8 @@ export function createApp(options: Options = {}) {
     const events = eventsInRange(info.calendarError ? '' : ics, todayDate, addDaysYmd(todayDate, 30));
     const tasks = store.tasks();
     const planned = tasks.filter((t) => t.status === 'planned');
+    const allVault = listVaultFiles(vaultDir);
+    const publicVault = allVault.filter((f) => f.visibility !== 'private');
     return {
       todayDate,
       epochDate: store.epochDate(),
@@ -118,7 +120,12 @@ export function createApp(options: Options = {}) {
       classroomSyncMode: 'manual_webhook',
       decisionBracket,
       plannedEarlierTasks: planned.filter(t => t.plannedEarlier),
-      vaultFiles: listVaultFiles(vaultDir),
+      vaultFiles: publicVault,
+      vaultStats: {
+        total: allVault.length,
+        normal: publicVault.length,
+        private: allVault.length - publicVault.length,
+      },
       nowPhnomPenh: nowPhnomPenhIso(now),
       timezone: 'Asia/Phnom_Penh',
       nextCommitment: findNextCommitment(events, now),

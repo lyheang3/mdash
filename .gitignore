@@ -18,9 +18,9 @@ qa/
 *.log
 .obsidian/
 
-# Private local Obsidian vault notes (never commit to public GitHub)
-myvault/00-Start-Here.md
-myvault/02-Identity/
-myvault/03-Work/
-myvault/04-Knowledge/
-myvault/01-Agent-Pipeline/02-Agent-Memory-And-Tasks.md
+# Private local Obsidian vault notes (default-deny; allowlist only public pipeline docs)
+myvault/*
+!myvault/01-Agent-Pipeline/
+myvault/01-Agent-Pipeline/*
+!myvault/01-Agent-Pipeline/01-Nexus-UI-Design-Pipeline.md
+!myvault/01-Agent-Pipeline/03-Decision-Bracket.md

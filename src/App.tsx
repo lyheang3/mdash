@@ -54,6 +54,8 @@ function NexusApp() {
 
   const request = useRef(0);
   const syncingHash = useRef(false);
+  const projectViewRef = useRef(projectView);
+  projectViewRef.current = projectView;
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     axis: 'x',
@@ -95,6 +97,7 @@ function NexusApp() {
       setActiveIndex(clamped);
       setView(targetHash);
       if (targetHash.startsWith('projects') || targetHash === 'study' || targetHash === 'wins') {
+        projectViewRef.current = targetHash;
         setProjectView(targetHash);
       }
       emblaApi?.scrollTo(clamped, !!reducedMotion);
@@ -112,7 +115,7 @@ function NexusApp() {
     const onSelect = () => {
       const idx = emblaApi.selectedScrollSnap();
       setActiveIndex(idx);
-      const targetHash = idx === 1 ? projectView : WORKSPACES[idx].hash.slice(1);
+      const targetHash = idx === 1 ? projectViewRef.current : WORKSPACES[idx].hash.slice(1);
       setView(targetHash);
       if (location.hash.slice(1) !== targetHash) {
         window.history.replaceState(null, '', '#' + targetHash);
@@ -148,6 +151,7 @@ function NexusApp() {
       setSettingsOpen(false);
       const nextIndex = workspaceIndexFor(next);
       if (next.startsWith('projects') || next === 'study' || next === 'wins') {
+        projectViewRef.current = next;
         setProjectView(next);
       }
       setActiveIndex(nextIndex);

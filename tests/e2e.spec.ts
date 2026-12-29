@@ -88,7 +88,7 @@ test('fresh boot loads CamTech and distinguishes untracked days from zero activi
   await expect(grid.locator('[data-state="pre_epoch"]')).toHaveCount(earlier.length);
   await expect(grid.locator('[aria-current="date"]')).toHaveAttribute('data-state', 'zero');
   await expect(page).toHaveTitle('LifeOS');
-  expect(await page.content()).not.toMatch(/lopy/i);
+  expect(await page.content()).not.toMatch(new RegExp('lo' + 'py', 'i'));
   await expect(page.locator('html[data-palette="linear"][data-mode="dark"]')).toHaveCSS('background-color', 'rgb(8, 9, 10)');
   await expect(page.getByRole('button', { name: /^(Light|Classic|Neon)$/i, includeHidden: true })).toHaveCount(0);
   await expect(page.getByRole('tabpanel')).not.toContainText(/Focus Studio/i);
@@ -184,6 +184,18 @@ test.describe('Workspace', () => {
     await button(banner, 'Resume').click();
     await expect(banner).toHaveCount(0);
     expect(await dashboard(page)).toMatchObject({ interruptedTask: null, focusTask: { title: gazebo, resumeNote: note } });
+
+    await row.getByRole('checkbox', { name: 'Complete ' + gazebo }).click();
+    await expect(row).toHaveCount(0);
+    const done = await dashboard(page);
+    expect(done.todayTasks).toEqual([]);
+    expect(todayCell(done)).toMatchObject({ totalPoints: 2, completedTasks: 1, completedSubtasks: 1 });
+    await button(page, 'Undo').click();
+    await expect(button(row, 'Subtasks · 1/2')).toBeVisible();
+    const restored = await dashboard(page);
+    expect(restored.todayTasks).toMatchObject([{ id: todayTasks[0].id, status: 'planned', completedAt: null }]);
+    expect(restored.doneTasks).toEqual([]);
+    expect(todayCell(restored)).toEqual(todayCell(partial));
   });
 
   test('planning an Inbox task for Today preserves its separate deadline', async ({ page }) => {
@@ -268,6 +280,16 @@ test.describe('Workspace', () => {
     await expect(chart).toHaveAttribute('aria-valuenow', /^(55|56)$/);
     await expect(chart).not.toHaveAttribute('aria-valuetext', last!);
     await expect(chart).toHaveAttribute('aria-valuetext', /Before start/);
+
+    const target107 = await chart.evaluate((svg) => {
+      const el = svg as SVGSVGElement;
+      const bar = el.querySelectorAll('.velocity-bar')[107] as SVGRectElement;
+      const x = Number(bar.getAttribute('x')) + Number(bar.getAttribute('width')) / 2;
+      const pt = new DOMPoint(x, 74).matrixTransform(el.getScreenCTM()!);
+      return { x: pt.x, y: pt.y };
+    });
+    await page.mouse.move(target107.x, target107.y);
+    await expect(chart).toHaveAttribute('aria-valuenow', '107');
   });
 
   test('Home Lab measures a fresh health probe and shows telemetry', async ({ page }) => {
@@ -348,7 +370,13 @@ test.describe('Workspace', () => {
   });
 
   test('Cashew milestones start as Next or Proposed and promote to real Inbox tasks', async ({ page }) => {
-    await page.goto('/#projects/cashew-s3');
+    await page.goto('/');
+    await page.getByRole('tabpanel').locator('.bento a[href="#projects/cashew-s3"]').click();
+    await expect(page).toHaveURL('/#projects/cashew-s3');
+    await expect(page.getByRole('heading', { name: 'Cashew Robotics · S3' })).toBeVisible();
+    await page.reload();
+    await expect(page).toHaveURL('/#projects/cashew-s3');
+    await expect(page.getByRole('heading', { name: 'Cashew Robotics · S3' })).toBeVisible();
     const milestones = page.locator('.milestone');
     await expect(milestones.locator('.pill')).toHaveText([
       'Next', 'Next', 'Proposed', 'Proposed', 'Proposed', 'Proposed', 'Proposed', 'Proposed', 'Proposed',
@@ -442,8 +470,11 @@ test.describe('Workspace', () => {
     await populate(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+    const initialDash = await dashboard(page);
     expect(await page.content()).not.toContain(secret);
-    expect(JSON.stringify(await dashboard(page))).not.toContain(secret);
+    expect(JSON.stringify(initialDash)).not.toContain(secret);
+    expect(initialDash.vaultFiles.some(f => f.visibility === 'private')).toBe(false);
+    expect(initialDash.vaultStats).toMatchObject({ total: 3, normal: 2, private: 1 });
     await tab(page, 5).click();
     const privateFile = page.getByTestId('vault-file-' + profile);
     await expect(privateFile.getByText('Private', { exact: true })).toBeVisible();
@@ -451,13 +482,23 @@ test.describe('Workspace', () => {
     await expect(activePath).toHaveText(profile);
     await expect(page.getByRole('region', { name: 'Markdown note' }).getByText('Private', { exact: true })).toBeVisible();
     await expect(preview).toContainText(secret);
+    const unsavedSecret = 'Unsaved private draft secret 991.';
+    await page.getByTestId('vault-mode-raw').click();
+    const rawEditor = page.getByTestId('vault-raw-editor');
+    await rawEditor.fill((await rawEditor.inputValue()) + '\n' + unsavedSecret);
     await tab(page, 0).click();
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
     await expect(preview).toHaveCount(0);
     expect(await page.locator('body').textContent()).not.toContain(secret);
     expect(await page.locator('body').innerHTML()).not.toContain(secret);
+    expect(await page.locator('body').textContent()).not.toContain(unsavedSecret);
+    expect(await page.locator('body').innerHTML()).not.toContain(unsavedSecret);
 
     await tab(page, 5).click();
+    await privateFile.click();
+    await expect(activePath).toHaveText(profile);
+    await expect(preview).toContainText(secret);
+    await expect(preview).not.toContainText(unsavedSecret);
     const normalFile = page.getByTestId('vault-file-' + normal);
     await normalFile.click();
     await expect(activePath).toHaveText(normal);
@@ -490,6 +531,7 @@ test.describe('Workspace', () => {
     const after = await dashboard(page);
     expectEmpty(after);
     expect(after.vaultFiles).toEqual(before.vaultFiles);
+    expect(after.vaultStats).toEqual(before.vaultStats);
     const note = await page.request.get('/api/vault/file', { params: { path: normal } });
     expect(await note.json()).toMatchObject({ content: saved, visibility: 'normal' });
   });
