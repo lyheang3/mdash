@@ -13,6 +13,7 @@ export interface VaultViewProps {
   onAfterSync: (message: string) => Promise<void>;
   onNotify: (message: string) => void;
   onError: (message: string) => void;
+  onGuardLeaveChange?: (shouldConfirm: boolean) => void;
 }
 
 function renderLightweightMarkdown(md: string) {
@@ -94,6 +95,7 @@ export function VaultView({
   onAfterSync,
   onNotify,
   onError,
+  onGuardLeaveChange,
 }: VaultViewProps) {
   const [files, setFiles] = useState<VaultFileSummary[]>([]);
   const [note, setNote] = useState<VaultFileContent | null>(null);
@@ -171,6 +173,16 @@ export function VaultView({
     };
   }, [active, initialPath]);
 
+  const shouldGuardLeave = !!(active && (saving || syncing || (dirty && note?.visibility === 'private')));
+
+  useEffect(() => {
+    onGuardLeaveChange?.(shouldGuardLeave);
+  }, [shouldGuardLeave, onGuardLeaveChange]);
+
+  useEffect(() => () => {
+    onGuardLeaveChange?.(false);
+  }, [onGuardLeaveChange]);
+
   useLayoutEffect(() => {
     if (active) return;
     setFiles([]);
@@ -218,7 +230,7 @@ export function VaultView({
             : file,
         ),
       );
-      onNotify(`Saved ${note.path}`);
+      onNotify(updated.visibility === 'private' ? 'Private note saved' : `Saved ${note.path}`);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Could not save this note');
     } finally {

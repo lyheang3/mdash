@@ -412,7 +412,7 @@ export function HomeView({ active }: { active: boolean }) {
                 HABIT SYNC
               </span>
               <strong className="telemetry-val font-mono">
-                <SubtleNumber value={habitsDone} />/{habitsTotal}
+                <span><SubtleNumber value={habitsDone} />/{habitsTotal}</span>
               </strong>
               <SegmentedLedMeter
                 value={habitsDone}
@@ -420,7 +420,6 @@ export function HomeView({ active }: { active: boolean }) {
                 label="Habit sync"
                 tone={habitsTotal > 0 && habitsDone === habitsTotal ? 'good' : 'neutral'}
                 readout={`[${habitsTotal ? Math.round((habitsDone / habitsTotal) * 100) : 0}%]`}
-                segments={12}
                 compact
               />
             </div>

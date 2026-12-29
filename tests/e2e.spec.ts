@@ -92,6 +92,34 @@ test('fresh boot loads CamTech and distinguishes untracked days from zero activi
   await expect(page.locator('html[data-palette="linear"][data-mode="dark"]')).toHaveCSS('background-color', 'rgb(8, 9, 10)');
   await expect(page.getByRole('button', { name: /^(Light|Classic|Neon)$/i, includeHidden: true })).toHaveCount(0);
   await expect(page.getByRole('tabpanel')).not.toContainText(/Focus Studio/i);
+  const contrasts = await page.evaluate(() => {
+    const parse = (s: string) => (s.match(/[\d.]+/g) ?? []).map(Number);
+    const lin = (c: number) => {
+      const v = c / 255;
+      return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const lum = (rgb: number[]) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+    const composite = (fg: number[], bg: number[]) => {
+      const a = fg.length >= 4 ? fg[3] : 1;
+      return [0, 1, 2].map((i) => fg[i] * a + bg[i] * (1 - a));
+    };
+    const ratio = (sel: string) => {
+      const el = document.querySelector(sel) as HTMLElement;
+      const border = parse(getComputedStyle(el).borderTopColor);
+      let bg = parse(getComputedStyle(el).backgroundColor);
+      let p = el.parentElement;
+      while ((bg.length >= 4 && bg[3] === 0) && p) {
+        bg = parse(getComputedStyle(p).backgroundColor);
+        p = p.parentElement;
+      }
+      const l1 = lum(composite(border, bg));
+      const l2 = lum(bg);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+    return { segments: ratio('.nx-segments'), dock: ratio('.os-dock-btn') };
+  });
+  expect(contrasts.segments).toBeGreaterThanOrEqual(3);
+  expect(contrasts.dock).toBeGreaterThanOrEqual(3);
 });
 
 const names = ['Today', 'Projects', 'Home Lab', 'Calendar', 'Research', 'Vault'];
@@ -140,6 +168,8 @@ test.describe('Workspace', () => {
       await expect(dock.locator('.os-dock-pip')).toHaveCount(1);
       await expect(dock.locator('.os-dock-slot:has([aria-current="page"]) .os-dock-pip')).toBeVisible();
     }
+    await page.goBack();
+    await selected(page, 4);
   });
 
   test('quick capture morphs into an inspector with subtask credit and a persistent resume note', async ({ page }) => {
@@ -150,9 +180,11 @@ test.describe('Workspace', () => {
     const { todayDate, todayTasks } = await dashboard(page);
     expect(todayTasks).toMatchObject([{ title: gazebo, projectSlug: 'cashew-s3', plannedDate: todayDate }]);
 
-    await button(row, gazebo).click();
+    const trigger = button(row, gazebo);
+    await trigger.click();
     const inspector = page.getByRole('dialog', { name: 'Inspect ' + gazebo });
     await expect(inspector).toBeVisible();
+    expect(await inspector.evaluate(el => el.contains(document.activeElement))).toBe(true);
     expect(await inspector.evaluate(el => el.closest('.embla__container') === null)).toBe(true);
     for (const title of ['Log velocity commands', 'Verify the watchdog']) {
       await enter(inspector.getByRole('textbox', { name: 'Add subtask' }), title);
@@ -175,6 +207,7 @@ test.describe('Workspace', () => {
     await expect(button(inspector, 'Resume')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(inspector).toHaveCount(0);
+    await expect(trigger).toBeFocused();
     await expect(page.getByRole('group', { name: 'Daily activity' }).locator('[aria-current="date"]'))
       .toHaveAttribute('data-state', 'active');
     await page.reload();
@@ -196,6 +229,15 @@ test.describe('Workspace', () => {
     expect(restored.todayTasks).toMatchObject([{ id: todayTasks[0].id, status: 'planned', completedAt: null }]);
     expect(restored.doneTasks).toEqual([]);
     expect(todayCell(restored)).toEqual(todayCell(partial));
+
+    await button(row, gazebo).click();
+    await expect(inspector).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.keyboard.press('Escape');
+    await button(page.getByRole('navigation', { name: 'Workspace shortcuts' }), 'Projects').click();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await tab(page, 0).click();
+    await expect(inspector).toHaveCount(0);
   });
 
   test('planning an Inbox task for Today preserves its separate deadline', async ({ page }) => {
@@ -243,18 +285,31 @@ test.describe('Workspace', () => {
     await expect(button(timer, 'Pause')).toBeVisible();
     const { startedAt } = (await dashboard(page)).focusTimer;
     expect(startedAt).toBeTruthy();
-    await page.waitForTimeout(1200);
+    await page.waitForTimeout(1100);
+    let delayedOnce = false;
+    await page.route('**/api/dashboard', async (route) => {
+      if (!delayedOnce) {
+        delayedOnce = true;
+        const response = await route.fetch();
+        await new Promise((r) => setTimeout(r, 1500));
+        await route.fulfill({ response });
+      } else {
+        await route.continue();
+      }
+    });
     await page.reload();
     await expect(pill).toContainText(/24:\d\d/);
+    await page.unroute('**/api/dashboard');
     const { focusTimer } = await dashboard(page);
     expect(focusTimer).toMatchObject({ running: true, startedAt });
-    expect(focusTimer.elapsedSeconds).toBeGreaterThanOrEqual(1);
+    expect(focusTimer.elapsedSeconds).toBeGreaterThanOrEqual(2);
     expect(focusTimer.elapsedSeconds).toBeLessThanOrEqual(Math.floor((Date.now() - before) / 1000));
     await pill.click();
     await button(timer, 'Pause').click();
     await expect(start).toBeVisible();
     const paused = (await dashboard(page)).focusTimer;
     expect(paused.running).toBe(false);
+    expect(paused.elapsedSeconds).toBeGreaterThanOrEqual(2);
     expect(paused.elapsedSeconds).toBeGreaterThanOrEqual(focusTimer.elapsedSeconds);
     expect(paused.elapsedSeconds).toBeLessThanOrEqual(Math.floor((Date.now() - before) / 1000));
     await button(timer, 'Reset').click();
@@ -486,6 +541,11 @@ test.describe('Workspace', () => {
     await page.getByTestId('vault-mode-raw').click();
     const rawEditor = page.getByTestId('vault-raw-editor');
     await rawEditor.fill((await rawEditor.inputValue()) + '\n' + unsavedSecret);
+    page.once('dialog', d => d.dismiss());
+    await tab(page, 0).click();
+    await expect(page.getByRole('heading', { name: 'Vault', exact: true })).toBeVisible();
+    await expect(rawEditor).toHaveValue(new RegExp(unsavedSecret));
+    page.once('dialog', d => d.accept());
     await tab(page, 0).click();
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
     await expect(preview).toHaveCount(0);
@@ -499,6 +559,15 @@ test.describe('Workspace', () => {
     await expect(activePath).toHaveText(profile);
     await expect(preview).toContainText(secret);
     await expect(preview).not.toContainText(unsavedSecret);
+    await page.getByTestId('vault-mode-raw').click();
+    const savedPrivate = (await rawEditor.inputValue()).trimEnd() + '\nSaved private check.';
+    await rawEditor.fill(savedPrivate);
+    await page.getByTestId('vault-save-btn').click();
+    await expect(page.getByText('Private note saved', { exact: true })).toBeVisible();
+    await tab(page, 0).click();
+    await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(profile);
+    await tab(page, 5).click();
     const normalFile = page.getByTestId('vault-file-' + normal);
     await normalFile.click();
     await expect(activePath).toHaveText(normal);

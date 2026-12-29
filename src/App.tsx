@@ -56,6 +56,12 @@ function NexusApp() {
   const syncingHash = useRef(false);
   const projectViewRef = useRef(projectView);
   projectViewRef.current = projectView;
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
+  const vaultLeaveGuardRef = useRef(false);
+  const handleVaultGuardChange = useCallback((shouldConfirm: boolean) => {
+    vaultLeaveGuardRef.current = shouldConfirm;
+  }, []);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     axis: 'x',
@@ -65,6 +71,7 @@ function NexusApp() {
     duration: reducedMotion ? 0 : 22,
     startIndex: activeIndex,
     watchDrag: (_api, evt) => {
+      if (activeIndexRef.current === 5 && vaultLeaveGuardRef.current) return false;
       const target = evt.target as HTMLElement | null;
       return !target?.closest(
         'input, textarea, button, select, a, label, [role="slider"], .activity-scroll, .table-scroll, [data-prevent-drag]',
@@ -91,20 +98,27 @@ function NexusApp() {
   const selectWorkspace = useCallback(
     (index: number, explicitHash?: string) => {
       const clamped = Math.max(0, Math.min(WORKSPACES.length - 1, index));
+      if (activeIndexRef.current === 5 && clamped !== 5 && vaultLeaveGuardRef.current) {
+        if (!window.confirm('Discard unsaved private note edits?')) return;
+        vaultLeaveGuardRef.current = false;
+      }
       const targetHash = explicitHash ?? WORKSPACES[clamped].hash.slice(1);
+      setInspectedId(null);
+      setFocusOpen(false);
       setSettingsOpen(false);
       setMoreOpen(false);
+      activeIndexRef.current = clamped;
       setActiveIndex(clamped);
       setView(targetHash);
       if (targetHash.startsWith('projects') || targetHash === 'study' || targetHash === 'wins') {
         projectViewRef.current = targetHash;
         setProjectView(targetHash);
       }
-      emblaApi?.scrollTo(clamped, !!reducedMotion);
       if (location.hash.slice(1) !== targetHash) {
         syncingHash.current = true;
         location.hash = targetHash;
       }
+      emblaApi?.scrollTo(clamped, !!reducedMotion);
     },
     [emblaApi, reducedMotion],
   );
@@ -114,11 +128,12 @@ function NexusApp() {
     if (!emblaApi) return;
     const onSelect = () => {
       const idx = emblaApi.selectedScrollSnap();
+      activeIndexRef.current = idx;
       setActiveIndex(idx);
       const targetHash = idx === 1 ? projectViewRef.current : WORKSPACES[idx].hash.slice(1);
       setView(targetHash);
       if (location.hash.slice(1) !== targetHash) {
-        window.history.replaceState(null, '', '#' + targetHash);
+        window.history.pushState(null, '', '#' + targetHash);
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
@@ -148,12 +163,22 @@ function NexusApp() {
         setSettingsOpen(true);
         return;
       }
-      setSettingsOpen(false);
       const nextIndex = workspaceIndexFor(next);
+      if (activeIndexRef.current === 5 && nextIndex !== 5 && vaultLeaveGuardRef.current) {
+        if (!window.confirm('Discard unsaved private note edits?')) {
+          window.history.replaceState(null, '', '#vault');
+          return;
+        }
+        vaultLeaveGuardRef.current = false;
+      }
+      setInspectedId(null);
+      setFocusOpen(false);
+      setSettingsOpen(false);
       if (next.startsWith('projects') || next === 'study' || next === 'wins') {
         projectViewRef.current = next;
         setProjectView(next);
       }
+      activeIndexRef.current = nextIndex;
       setActiveIndex(nextIndex);
       emblaApi?.scrollTo(nextIndex, !!reducedMotion);
     };
@@ -214,10 +239,17 @@ function NexusApp() {
         return;
       }
 
-      if (e.altKey && !e.metaKey && !e.ctrlKey && !inInput && e.key >= '1' && e.key <= '6') {
-        e.preventDefault();
-        selectWorkspace(Number(e.key) - 1);
-        return;
+      if (e.altKey && !e.metaKey && !e.ctrlKey && !inInput) {
+        const digit = /^[1-6]$/.test(e.key)
+          ? Number(e.key)
+          : /^Digit[1-6]$/.test(e.code)
+            ? Number(e.code.slice(5))
+            : 0;
+        if (digit >= 1 && digit <= 6) {
+          e.preventDefault();
+          selectWorkspace(digit - 1);
+          return;
+        }
       }
 
       if (!agent && !modalOpen && e.key === '/' && !e.metaKey && !e.altKey && !e.ctrlKey && !inInput) {
@@ -325,6 +357,7 @@ function NexusApp() {
       }}
       onNotify={notify}
       onError={setError}
+      onGuardLeaveChange={handleVaultGuardChange}
     />,
   ];
 

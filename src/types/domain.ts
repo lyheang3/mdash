@@ -282,6 +282,7 @@ export interface ActivityDayCell {
 export interface FocusTimerState {
   running: boolean;
   elapsedSeconds: number;
+  baseElapsedSeconds?: number;
   startedAt: string | null;
 }
 

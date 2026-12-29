@@ -35,10 +35,10 @@ Linear Dark is the sole active appearance (`data-palette="linear" data-mode="dar
 - `smoothui` & `fancycomponents` (MIT): Shared-element expanding card-to-inspector overlay, 3D glare tilt cards, quiet hardware reticles.
 - `8bitcn` (MIT): 16-segment `<SegmentedLedMeter />` (`role="meter"`, `6px` segment radius, monospace `[XX%]` / `[N/M]` readouts).
 - `codrops` (MIT): Lightweight native WebGL2 Bayer 4×4 dither shader (`IndustrialShaderBackdrop`) with pointer-settled 0% idle RAF and static CSS dot fallback.
-- `transitions.dev` (MIT): Local UI Generation Lab (`Wireframe UI`, `Fine Dot`, `Layout Scan`).
+- `transitions.dev` (bundled skill): Local UI Generation Lab (`Wireframe UI`, `Fine Dot`, `Layout Scan`).
 
 ## Controls, privacy, and verification checks
 - Radii strictly `6 / 8 / 12 / 16 px` (`50%` circular LED dots). No `transition: all`, no raw `#hex` in `.tsx`, no `Sparkles`, no emoji in chrome, consistent button wording (`Save`, `Cancel`, `Start`, `Add`).
 - Mobile coarse-pointer activity cells stay compact (`13–14px`) with `44×44px` `<` / `>` day-steppers; `<InteractiveVelocityChart />` and Home Lab RTT sparkline support both pointer and keyboard (`ArrowLeft`/`ArrowRight`/`Home`/`End`/`Escape`) scrubbing.
-- Vault clears private notes from state and DOM when leaving slide 06 (`!active && note?.visibility === 'private'`).
+- Vault confirms before discarding unsaved private edits when leaving slide 06, clears private notes from state and DOM off-slide (`!active && note?.visibility === 'private'`), and redacts private filenames from save notifications.
 - Gates: `bunx tsc --noEmit`, `bun run build`, `bun test` (46/46), `count-finish.mjs --fail-on warning --radius 6,8,12,16`, and zero legacy brand hits.

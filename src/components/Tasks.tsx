@@ -208,13 +208,8 @@ export function TaskRow({
   const due = t.deadlineDate;
   const today = data.todayDate;
   const sharedId = morphable && inspectedTaskId !== t.id ? 'task-card-' + t.id : undefined;
-
-  return (
-    <motion.article
-      layoutId={sharedId}
-      className="task nx-row"
-      transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 34 }}
-    >
+  const inner = (
+    <>
       <StrokeCheck
         label={'Complete ' + t.title}
         checked={checking}
@@ -228,6 +223,7 @@ export function TaskRow({
         <button
           type="button"
           className="task-title-btn"
+          data-task-trigger={t.id}
           onClick={() => inspect(t)}
         >
           <strong>{t.title}</strong>
@@ -358,7 +354,25 @@ export function TaskRow({
           </button>
         </form>
       )}
-    </motion.article>
+    </>
+  );
+
+  if (sharedId) {
+    return (
+      <motion.article
+        key={sharedId}
+        layoutId={sharedId}
+        className="task nx-row"
+        transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 34 }}
+      >
+        {inner}
+      </motion.article>
+    );
+  }
+  return (
+    <article key="static" className="task nx-row">
+      {inner}
+    </article>
   );
 }
 

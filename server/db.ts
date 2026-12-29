@@ -456,16 +456,27 @@ export function openDb(dbPath: string, seedPath: string, vaultDir: string) {
     const row = db.query<{ value: string }, []>("SELECT value FROM meta WHERE key='focus_timer'").get();
     if (!row) return { running: false, elapsedSeconds: 0, startedAt: null };
     const timer: FocusTimerState = JSON.parse(row.value);
-    if (timer.running && timer.startedAt)
-      timer.elapsedSeconds += Math.max(0, Math.floor((Date.now() - Date.parse(timer.startedAt)) / 1000));
-    return timer;
+    if (timer.running && timer.startedAt) {
+      const baseElapsedSeconds = timer.elapsedSeconds;
+      const elapsedSeconds = baseElapsedSeconds + Math.max(0, Math.floor((Date.now() - Date.parse(timer.startedAt)) / 1000));
+      return { running: true, elapsedSeconds, baseElapsedSeconds, startedAt: timer.startedAt };
+    }
+    return { running: false, elapsedSeconds: timer.elapsedSeconds, startedAt: null };
   }
-  function saveFocusTimer({ running, elapsedSeconds }: Body): FocusTimerState {
+  function saveFocusTimer({ running, elapsedSeconds, pause }: Body): FocusTimerState {
     if (typeof running !== 'boolean' || typeof elapsedSeconds !== 'number' ||
         !Number.isSafeInteger(elapsedSeconds) || elapsedSeconds < 0)
       throw new HttpError(400, 'Expected a running flag and nonnegative whole seconds');
-    const timer = { running, elapsedSeconds, startedAt: running ? new Date().toISOString() : null };
-    db.run("INSERT OR REPLACE INTO meta VALUES('focus_timer',?)", [JSON.stringify(timer)]);
+    const savedElapsed = !running && pause === true
+      ? Math.max(elapsedSeconds, getFocusTimer().elapsedSeconds)
+      : elapsedSeconds;
+    const timer: FocusTimerState = {
+      running,
+      elapsedSeconds: savedElapsed,
+      ...(running ? { baseElapsedSeconds: savedElapsed, startedAt: new Date().toISOString() } : { startedAt: null }),
+    };
+    const stored = { running: timer.running, elapsedSeconds: timer.elapsedSeconds, startedAt: timer.startedAt };
+    db.run("INSERT OR REPLACE INTO meta VALUES('focus_timer',?)", [JSON.stringify(stored)]);
     return timer;
   }
 

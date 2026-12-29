@@ -25,7 +25,7 @@ const libraryAttributions = [
   ['fancycomponents', 'MIT', 'Tactile micro-physics, pointer glare tilt cards, and quiet hardware reticle accents'],
   ['8bitcn', 'MIT', 'Discrete 16-segment retro-industrial LED meter bars with threshold tones and monospace readouts'],
   ['codrops', 'MIT', 'Native WebGL2 Bayer 4×4 ordered dither fragment shader with pointer-settled 0% idle RAF'],
-  ['transitions.dev', 'MIT', 'Local UI Generation Lab wireframe, fine dot generation, and blueprint layout scan'],
+  ['transitions.dev', 'Bundled skill', 'Local UI Generation Lab wireframe, fine dot generation, and blueprint layout scan'],
 ] as const;
 
 const notes = ['01-Nexus-UI-Design-Pipeline', '02-Agent-Memory-And-Tasks', '03-Decision-Bracket'];
@@ -93,7 +93,7 @@ export function ResearchBracketView() {
       <section className="panel section-card">
         <header className="nx-head">
           <h2>Reference library attribution matrix</h2>
-          <small className="font-mono">MIT · ZERO BLOAT</small>
+          <small className="font-mono">{libraryAttributions.length} sources</small>
         </header>
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Reference library attribution matrix">
           <table>

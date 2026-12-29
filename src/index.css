@@ -548,6 +548,10 @@ kbd {
   border-radius: 6px;
 }
 
+a.chip {
+  border-color: var(--control-border);
+}
+
 a.chip:hover {
   color: var(--brand);
   border-color: var(--control-border);
@@ -570,7 +574,7 @@ a.chip:hover {
   display: grid;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
   background: var(--card2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   padding: 3px;
   position: relative;
@@ -588,7 +592,7 @@ a.chip:hover {
   transition: transform 180ms var(--enter);
   border-radius: 6px;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   z-index: -1;
 }
 
@@ -666,7 +670,7 @@ a.chip:hover {
   gap: 2px;
   padding: 3px;
   background: var(--card);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   overflow-x: auto;
   scrollbar-width: none;
@@ -842,7 +846,7 @@ main {
   place-items: center;
   border-radius: 12px;
   background: var(--card2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   color: var(--muted);
   transition: color 140ms var(--enter), background-color 140ms var(--enter), border-color 140ms var(--enter);
 }
@@ -961,7 +965,7 @@ main {
   min-height: 56px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--card2);
   color: var(--text-bright);
   text-align: left;
@@ -1167,6 +1171,7 @@ main {
 .capture {
   padding: 8px 12px;
   background: var(--card);
+  border-color: var(--control-border);
 }
 
 .capture > .tools {
@@ -1232,7 +1237,7 @@ main {
   display: block;
   border-radius: 8px;
   background: var(--bg);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   cursor: crosshair;
   touch-action: none;
 }
@@ -1371,7 +1376,7 @@ main {
 
 .day[data-state='zero'] {
   background: var(--card2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
 }
 
 .day[data-state='active'] {
@@ -1602,7 +1607,7 @@ main {
   gap: 6px;
   font-size: 13px;
   padding: 6px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   background: var(--card);
 }
 
@@ -1641,7 +1646,7 @@ main {
 .calendar button {
   min-height: 64px;
   background: var(--card2);
-  border: 1px solid var(--border);
+  border: 1px solid var(--control-border);
   border-radius: 8px;
   padding: 6px;
 }

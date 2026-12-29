@@ -1,31 +1,29 @@
-import { useGSAP } from '@gsap/react';
-import gsap from 'gsap';
-import type { RefObject } from 'react';
-
-gsap.registerPlugin(useGSAP);
+import { useEffect, type RefObject } from 'react';
 
 type Scope = RefObject<HTMLElement | null>;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function useDeckEntrance(scope: Scope, dependencies: unknown[] = []) {
-  useGSAP(
-    () => {
-      if (reduced() || !scope.current?.getClientRects().length) return;
-      const cards = scope.current.querySelectorAll('[data-motion="card"]');
-      if (!cards.length) return;
-      gsap.fromTo(
-        cards,
-        { opacity: 0, y: 6 },
+  useEffect(() => {
+    if (reduced() || !scope.current?.getClientRects().length) return;
+    const cards = Array.from(scope.current.querySelectorAll<HTMLElement>('[data-motion="card"]'));
+    const animations = cards.map((card, i) =>
+      card.animate(
+        [
+          { opacity: 0, transform: 'translateY(6px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
         {
-          opacity: 1,
-          y: 0,
-          duration: 0.25,
-          stagger: 0.04,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
+          duration: 240,
+          delay: i * 40,
+          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          fill: 'backwards',
         },
-      );
-    },
-    { scope, dependencies, revertOnUpdate: true },
-  );
+      ),
+    );
+    return () => {
+      for (const anim of animations) anim.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, dependencies);
 }
