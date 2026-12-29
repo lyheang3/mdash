@@ -1,0 +1,133 @@
+{
+  "evaluatedAt": "2026-12-29",
+  "champion": "83",
+  "criteria": [
+    {
+      "label": "Nexus UI Fidelity",
+      "weight": 25
+    },
+    {
+      "label": "Icon-First Minimalism",
+      "weight": 15
+    },
+    {
+      "label": "Daily Execution Speed",
+      "weight": 20
+    },
+    {
+      "label": "Data Honesty",
+      "weight": 15
+    },
+    {
+      "label": "Mobile/Desktop Responsiveness",
+      "weight": 15
+    },
+    {
+      "label": "Ponytail Code Simplicity",
+      "weight": 10
+    }
+  ],
+  "contenders": [
+    {
+      "id": "CX",
+      "model": "gpt-6.3-astra",
+      "lens": "Systems & Pragmatist",
+      "scores": [
+        4.2,
+        4,
+        4.3,
+        4.8,
+        3.9,
+        4.1
+      ],
+      "weightedPercent": 84.5,
+      "summary": "Keep task accounting explicit and preview notices locally.",
+      "biggestRisk": "Dense controls can slow capture.",
+      "keyInsight": "Completing a subtask never closes its parent."
+    },
+    {
+      "id": "85",
+      "model": "gemini-4-neon",
+      "lens": "HCI & Visual Craft",
+      "scores": [
+        4.9,
+        4.6,
+        4.4,
+        4.8,
+        4.7,
+        4.3
+      ],
+      "weightedPercent": 93.0,
+      "summary": "Use Nexus day states and a subtle today marker.",
+      "biggestRisk": "Motion can distract from work.",
+      "keyInsight": "Animate only opacity and transform on the today marker."
+    },
+    {
+      "id": "83",
+      "model": "gemini-4-carbon",
+      "lens": "Ponytail Skeptic",
+      "scores": [
+        4.6,
+        4.8,
+        4.9,
+        4.7,
+        4.8,
+        4.9
+      ],
+      "weightedPercent": 95.3,
+      "summary": "Capture in one line and keep project blocks fixed.",
+      "biggestRisk": "Compact controls need accessible labels.",
+      "keyInsight": "Distinguish days before tracking from recorded zeros."
+    }
+  ],
+  "rounds": [
+    {
+      "round": "R1",
+      "pair": [
+        "CX",
+        "85"
+      ],
+      "winner": "85"
+    },
+    {
+      "round": "R2",
+      "pair": [
+        "85",
+        "83"
+      ],
+      "winner": "83"
+    },
+    {
+      "round": "R3",
+      "pair": [
+        "83",
+        "CX"
+      ],
+      "winner": "83"
+    },
+    {
+      "round": "Final",
+      "pair": [
+        "83",
+        "85"
+      ],
+      "winner": "83"
+    }
+  ],
+  "synthesizedRules": [
+    "85 · Use Nexus .nx-days states and a compositor-only today-cell pulse.",
+    "CX · Count each completed subtask once. Only explicit completion earns the parent point.",
+    "CX · Preview email deterministically before import.",
+    "83 · Capture Title /project @date in one line.",
+    "83 · Use a fixed Bento /project CSS Grid.",
+    "83 · Keep pre_epoch cells transparent and recorded zeros on --card2.",
+    "83 · Show S3 dependencies in flat rows."
+  ],
+  "references": [
+    "Nexus Home Lab",
+    "GitHub Activity Grid",
+    "Pulse /project Blocks",
+    "Linear",
+    "Things 3"
+  ]
+}

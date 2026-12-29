@@ -1,0 +1,26 @@
+# Dependencies & build output
+node_modules/
+dist/
+
+# Local SQLite databases & test artifacts
+data/*.sqlite*
+test-results/
+playwright-report/
+qa/
+
+# Secrets & environment files
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+*.log
+.obsidian/
+
+# Private local Obsidian vault notes (never commit to public GitHub)
+myvault/00-Start-Here.md
+myvault/02-Identity/
+myvault/03-Work/
+myvault/04-Knowledge/
+myvault/01-Agent-Pipeline/02-Agent-Memory-And-Tasks.md

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-palette="linear" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Nexus OS · Design System</title>
+  <style>
+    :root {
+      --bg: #08090a;
+      --side: #0c0d0f;
+      --border: rgba(255, 255, 255, 0.08);
+      --text-bright: #f5f5f7;
+      --muted: #8a8f98;
+      --green: #46e396;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text-bright);
+      font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    header {
+      min-height: 48px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--side);
+      border-bottom: 1px solid var(--border);
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    a {
+      color: var(--text-bright);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .meta {
+      color: var(--muted);
+    }
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      margin-right: 6px;
+    }
+    iframe {
+      display: block;
+      border: 0;
+      width: 100%;
+      height: calc(100dvh - 49px);
+      background: var(--bg);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <span class="dot" aria-hidden="true"></span>
+      <strong>NEXUS OS // DESIGN CONTRACT</strong>
+      <span class="meta"> · LINEAR DARK · 6/8/12/16px · EMBLA + MOTION</span>
+    </div>
+    <nav aria-label="Destinations">
+      <a href="/#home">01 Today</a>
+      <a href="/#homelab">03 Home Lab</a>
+      <a href="/#research">05 Research</a>
+      <a href="/#settings">Settings</a>
+    </nav>
+  </header>
+  <iframe title="Live Nexus OS research & design contract" src="/#research"></iframe>
+</body>
+</html>

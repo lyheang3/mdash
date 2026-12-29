@@ -1,0 +1,64 @@
+name: Production Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package-production:
+    name: Verify & Package Production Bundle
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Unit tests
+        run: bun test
+
+      - name: Production build
+        run: bun run build
+
+      - name: Package production tarball
+        run: |
+          tar -czf nexus-os-production-dist.tar.gz \
+            dist \
+            server \
+            package.json \
+            bun.lock \
+            data/decision-bracket.json \
+            data/camtech-2026-2027.ics \
+            data/seed-context.json
+          shasum -a 256 nexus-os-production-dist.tar.gz > nexus-os-production-dist.tar.gz.sha256
+
+      - name: Upload production artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-os-production-${{ github.sha }}
+          path: |
+            nexus-os-production-dist.tar.gz
+            nexus-os-production-dist.tar.gz.sha256
+          retention-days: 30
+
+      - name: Publish GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ github.ref_name }}" \
+            nexus-os-production-dist.tar.gz \
+            nexus-os-production-dist.tar.gz.sha256 \
+            --generate-notes

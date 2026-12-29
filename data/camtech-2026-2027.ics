@@ -1,0 +1,575 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+CALSCALE:GREGORIAN
+PRODID:-//CamTech Student Academic Calendar//2026-2027//EN
+METHOD:PUBLISH
+X-WR-CALNAME:CamTech Academic & SWE Year 2 2026–2027
+X-WR-CALDESC:CamTech 2026–2027 holidays, exam periods, term dates, and SW
+ E Year 2 Term I weekly classes. Only exams have alarms.
+X-WR-TIMEZONE:Asia/Phnom_Penh
+BEGIN:VEVENT
+UID:b2cde760462711ce38149f6a@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261010
+DTEND;VALUE=DATE:20261014
+SUMMARY:CamTech Holiday — Pchum Ben Day
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:0b06d945d87d27ea390432da@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261015
+DTEND;VALUE=DATE:20261016
+SUMMARY:CamTech Holiday — Commemoration of Late King Father
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:ffe1edd1be7e7ffd6a810374@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261020
+DTEND;VALUE=DATE:20261021
+SUMMARY:CamTech — Term I Begins
+CATEGORIES:ACADEMIC
+TRANSP:TRANSPARENT
+DESCRIPTION:CamTech Office of Academic Affairs — Official Academic Calend
+ ar_2026_2027\, emailed 9 October 2026. All exam dates indicate a universit
+ y-wide exam period\, NOT your specific subject exam time. Dates may change
+ \; confirm with Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:c74cec22b81f69d0aa810f0e@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261029
+DTEND;VALUE=DATE:20261030
+SUMMARY:CamTech Holiday — King Norodom Sihamoni's Coronation Day
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:35ba51ce74c1d8e635c47a45@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261109
+DTEND;VALUE=DATE:20261110
+SUMMARY:CamTech Holiday — Independence Day
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:8639e90bfa7f4c8325973821@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261123
+DTEND;VALUE=DATE:20261126
+SUMMARY:CamTech Holiday — Water Festival
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:f13b8cd385b27290ece8a539@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261207
+DTEND;VALUE=DATE:20261213
+SUMMARY:CamTech — Term I Midterm Exams
+CATEGORIES:EXAM
+TRANSP:TRANSPARENT
+DESCRIPTION:University-wide exam period\; actual exam day/time for your cou
+ rses will be published separately.\nCamTech Office of Academic Affairs —
+  Official Academic Calendar_2026_2027\, emailed 9 October 2026. All exam d
+ ates indicate a university-wide exam period\, NOT your specific subject ex
+ am time. Dates may change\; confirm with Academic Affairs.
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20261130T020000Z
+DESCRIPTION:CamTech — Term I Midterm Exams begins in 7 days
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20261206T020000Z
+DESCRIPTION:CamTech — Term I Midterm Exams begins in 1 day
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:d2cafda8359ef13ef09c3f2e@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20261229
+DTEND;VALUE=DATE:20261230
+SUMMARY:CamTech Holiday — Day of Peace in Cambodia
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:099eb149d7c56b393d672373@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270101
+DTEND;VALUE=DATE:20270102
+SUMMARY:CamTech Holiday — New Year Holiday
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:2f380ed4feb155e2acb47805@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270107
+DTEND;VALUE=DATE:20270108
+SUMMARY:CamTech Holiday — Victory Day
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:4e8037ba093c0b1c11e04159@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270125
+DTEND;VALUE=DATE:20270131
+SUMMARY:CamTech — Term I Final Exams
+CATEGORIES:EXAM
+TRANSP:TRANSPARENT
+DESCRIPTION:University-wide exam period\; actual exam day/time for your cou
+ rses will be published separately.\nCamTech Office of Academic Affairs —
+  Official Academic Calendar_2026_2027\, emailed 9 October 2026. All exam d
+ ates indicate a university-wide exam period\, NOT your specific subject ex
+ am time. Dates may change\; confirm with Academic Affairs.
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270118T020000Z
+DESCRIPTION:CamTech — Term I Final Exams begins in 7 days
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270124T020000Z
+DESCRIPTION:CamTech — Term I Final Exams begins in 1 day
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:fdccc4fcec402248b055134f@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270131
+DTEND;VALUE=DATE:20270214
+SUMMARY:CamTech — Term I Break
+CATEGORIES:ACADEMIC
+TRANSP:TRANSPARENT
+DESCRIPTION:Two-week term break.\nCamTech Office of Academic Affairs — Of
+ ficial Academic Calendar_2026_2027\, emailed 9 October 2026. All exam date
+ s indicate a university-wide exam period\, NOT your specific subject exam 
+ time. Dates may change\; confirm with Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:e74cf6199f12526005229d33@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270215
+DTEND;VALUE=DATE:20270216
+SUMMARY:CamTech — Term II Begins
+CATEGORIES:ACADEMIC
+TRANSP:TRANSPARENT
+DESCRIPTION:CamTech Office of Academic Affairs — Official Academic Calend
+ ar_2026_2027\, emailed 9 October 2026. All exam dates indicate a universit
+ y-wide exam period\, NOT your specific subject exam time. Dates may change
+ \; confirm with Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:389bcea78efb11722788983c@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270308
+DTEND;VALUE=DATE:20270309
+SUMMARY:CamTech Holiday — International Women's Day
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:8f4e59883bfd15f35f17c9f9@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270329
+DTEND;VALUE=DATE:20270404
+SUMMARY:CamTech — Term II Midterm Exams
+CATEGORIES:EXAM
+TRANSP:TRANSPARENT
+DESCRIPTION:University-wide exam period\; actual exam day/time for your cou
+ rses will be published separately.\nCamTech Office of Academic Affairs —
+  Official Academic Calendar_2026_2027\, emailed 9 October 2026. All exam d
+ ates indicate a university-wide exam period\, NOT your specific subject ex
+ am time. Dates may change\; confirm with Academic Affairs.
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270322T020000Z
+DESCRIPTION:CamTech — Term II Midterm Exams begins in 7 days
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270328T020000Z
+DESCRIPTION:CamTech — Term II Midterm Exams begins in 1 day
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:5e357925ab395bb335279c17@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270412
+DTEND;VALUE=DATE:20270419
+SUMMARY:CamTech Holiday — Khmer New Year Holiday
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:bd9b0229410fb02c18e78d29@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270514
+DTEND;VALUE=DATE:20270515
+SUMMARY:CamTech Holiday — King Norodom Sihamoni's Birthday
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:11697de2004bae67e2b0c623@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270520
+DTEND;VALUE=DATE:20270521
+SUMMARY:CamTech Holiday — Visak Bochea
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:31421753d2d287158474cf16@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270524
+DTEND;VALUE=DATE:20270525
+SUMMARY:CamTech Holiday — Royal Ploughing Ceremony
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:4edb76d2c3596caff7432292@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270524
+DTEND;VALUE=DATE:20270530
+SUMMARY:CamTech — Term II Final Exams
+CATEGORIES:EXAM
+TRANSP:TRANSPARENT
+DESCRIPTION:University-wide exam period\; actual exam day/time for your cou
+ rses will be published separately.\nDATE DISCREPANCY: CamTech's text summa
+ ry specifies May 24–29\, but its month grid highlights May 25–29\; May
+  24 is also Royal Ploughing Ceremony holiday. Confirm actual subject exam 
+ dates with Academic Affairs.\nCamTech Office of Academic Affairs — Offic
+ ial Academic Calendar_2026_2027\, emailed 9 October 2026. All exam dates i
+ ndicate a university-wide exam period\, NOT your specific subject exam tim
+ e. Dates may change\; confirm with Academic Affairs.
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270517T020000Z
+DESCRIPTION:CamTech — Term II Final Exams begins in 7 days
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270523T020000Z
+DESCRIPTION:CamTech — Term II Final Exams begins in 1 day
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:990c6b2a8047e2668281f4ae@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270530
+DTEND;VALUE=DATE:20270613
+SUMMARY:CamTech — Term II Break
+CATEGORIES:ACADEMIC
+TRANSP:TRANSPARENT
+DESCRIPTION:Two-week term break.\nCamTech Office of Academic Affairs — Of
+ ficial Academic Calendar_2026_2027\, emailed 9 October 2026. All exam date
+ s indicate a university-wide exam period\, NOT your specific subject exam 
+ time. Dates may change\; confirm with Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:da64ac4c76a5672474b7b8ba@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270614
+DTEND;VALUE=DATE:20270615
+SUMMARY:CamTech — Term III Begins
+CATEGORIES:ACADEMIC
+TRANSP:TRANSPARENT
+DESCRIPTION:CamTech Office of Academic Affairs — Official Academic Calend
+ ar_2026_2027\, emailed 9 October 2026. All exam dates indicate a universit
+ y-wide exam period\, NOT your specific subject exam time. Dates may change
+ \; confirm with Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:f37aa8543daf99bafb328877@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270618
+DTEND;VALUE=DATE:20270619
+SUMMARY:CamTech Holiday — Queen Mother's Birthday
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:ee19ea446e69221d4575ebce@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270719
+DTEND;VALUE=DATE:20270725
+SUMMARY:CamTech — Term III Midterm Exams
+CATEGORIES:EXAM
+TRANSP:TRANSPARENT
+DESCRIPTION:University-wide exam period\; actual exam day/time for your cou
+ rses will be published separately.\nCamTech Office of Academic Affairs —
+  Official Academic Calendar_2026_2027\, emailed 9 October 2026. All exam d
+ ates indicate a university-wide exam period\, NOT your specific subject ex
+ am time. Dates may change\; confirm with Academic Affairs.
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270712T020000Z
+DESCRIPTION:CamTech — Term III Midterm Exams begins in 7 days
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270718T020000Z
+DESCRIPTION:CamTech — Term III Midterm Exams begins in 1 day
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:e060d8bc7f898ac10a18a071@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270830
+DTEND;VALUE=DATE:20270905
+SUMMARY:CamTech — Term III Final Exams
+CATEGORIES:EXAM
+TRANSP:TRANSPARENT
+DESCRIPTION:University-wide exam period\; actual exam day/time for your cou
+ rses will be published separately.\nCamTech Office of Academic Affairs —
+  Official Academic Calendar_2026_2027\, emailed 9 October 2026. All exam d
+ ates indicate a university-wide exam period\, NOT your specific subject ex
+ am time. Dates may change\; confirm with Academic Affairs.
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270823T020000Z
+DESCRIPTION:CamTech — Term III Final Exams begins in 7 days
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER;VALUE=DATE-TIME:20270829T020000Z
+DESCRIPTION:CamTech — Term III Final Exams begins in 1 day
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:9b8c33890669a7a64c76f33e@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270905
+DTEND;VALUE=DATE:20270919
+SUMMARY:CamTech — Term III Break
+CATEGORIES:ACADEMIC
+TRANSP:TRANSPARENT
+DESCRIPTION:Two-week term break.\nCamTech Office of Academic Affairs — Of
+ ficial Academic Calendar_2026_2027\, emailed 9 October 2026. All exam date
+ s indicate a university-wide exam period\, NOT your specific subject exam 
+ time. Dates may change\; confirm with Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:80a13a4db08e8ce629fcb214@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270924
+DTEND;VALUE=DATE:20270925
+SUMMARY:CamTech Holiday — Constitution Day
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VEVENT
+UID:1e830cb0fdb05586be4f9709@camtech-academic-calendar.local
+DTSTAMP:20261018T160000Z
+DTSTART;VALUE=DATE:20270929
+DTEND;VALUE=DATE:20271001
+SUMMARY:CamTech Holiday — Pchum Ben Day
+CATEGORIES:HOLIDAY
+TRANSP:TRANSPARENT
+DESCRIPTION:Holiday listed on the CamTech 2026–2027 academic calendar.\nC
+ amTech Office of Academic Affairs — Official Academic Calendar_2026_2027
+ \, emailed 9 October 2026. All exam dates indicate a university-wide exam 
+ period\, NOT your specific subject exam time. Dates may change\; confirm w
+ ith Academic Affairs.
+END:VEVENT
+BEGIN:VTIMEZONE
+TZID:Asia/Phnom_Penh
+X-LIC-LOCATION:Asia/Phnom_Penh
+BEGIN:STANDARD
+TZOFFSETFROM:+0700
+TZOFFSETTO:+0700
+TZNAME:ICT
+DTSTART:19700101T000000
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:cc90a4fd08a5367976c705099@camtech-academic-calendar.local
+DTSTAMP:20261020T160000Z
+DTSTART;TZID=Asia/Phnom_Penh:20261020T083000
+DTEND;TZID=Asia/Phnom_Penh:20261020T113000
+RRULE:FREQ=WEEKLY;BYDAY=TU;UNTIL=20270130T165959Z
+SUMMARY:FECO201 — Introduction to AI
+LOCATION:CamTech University — R502
+CATEGORIES:CLASS
+TRANSP:OPAQUE
+DESCRIPTION:Software Engineering Year 2 (FECO-S2) — Term I 2026–2027. L
+ ecturer: Mr. Chhay Dechkunn. Regular class schedule from the official acad
+ emic timetable emailed 16 October 2026. No classes shown on university hol
+ idays or scheduled exam periods. Exact exam dates\, makeup classes and cha
+ nges are announced separately.
+EXDATE;TZID=Asia/Phnom_Penh:20261124T083000,20261208T083000,20261229T083000
+ ,20270126T083000
+END:VEVENT
+BEGIN:VEVENT
+UID:1e8ffd83b4d4a1a9b95b9a53e@camtech-academic-calendar.local
+DTSTAMP:20261020T160000Z
+DTSTART;TZID=Asia/Phnom_Penh:20261021T083000
+DTEND;TZID=Asia/Phnom_Penh:20261021T113000
+RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20270130T165959Z
+SUMMARY:FESE207 — Introduction to Software Engineering
+LOCATION:CamTech University — R501
+CATEGORIES:CLASS
+TRANSP:OPAQUE
+DESCRIPTION:Software Engineering Year 2 (FECO-S2) — Term I 2026–2027. L
+ ecturer: Ms. Pen Voneath. Regular class schedule from the official academi
+ c timetable emailed 16 October 2026. No classes shown on university holida
+ ys or scheduled exam periods. Exact exam dates\, makeup classes and change
+ s are announced separately.
+EXDATE;TZID=Asia/Phnom_Penh:20261125T083000,20261209T083000,20270127T083000
+END:VEVENT
+BEGIN:VEVENT
+UID:9c3c35c92ba33df4594e9a901@camtech-academic-calendar.local
+DTSTAMP:20261020T160000Z
+DTSTART;TZID=Asia/Phnom_Penh:20261021T133000
+DTEND;TZID=Asia/Phnom_Penh:20261021T163000
+RRULE:FREQ=WEEKLY;BYDAY=WE;UNTIL=20270130T165959Z
+SUMMARY:CamTech — Internship (SWE Year 2)
+LOCATION:CamTech University — FENG i-HUB
+CATEGORIES:INTERNSHIP
+TRANSP:OPAQUE
+DESCRIPTION:Software Engineering Year 2 (FECO-S2) — Term I 2026–2027. L
+ ecturer: Supervising instructors: Mr. Chhay Dechkunn\, Mr. Taing Tomeng\, 
+ Ms. Pen Voneath\, Mr. Prum Lipheng\, Ms. Nang Hseing Noom Khay. Regular cl
+ ass schedule from the official academic timetable emailed 16 October 2026.
+  No classes shown on university holidays or scheduled exam periods. Exact 
+ exam dates\, makeup classes and changes are announced separately.
+EXDATE;TZID=Asia/Phnom_Penh:20261125T133000,20261209T133000,20270127T133000
+END:VEVENT
+BEGIN:VEVENT
+UID:ee6b183cd14b1982563963699@camtech-academic-calendar.local
+DTSTAMP:20261020T160000Z
+DTSTART;TZID=Asia/Phnom_Penh:20261022T083000
+DTEND;TZID=Asia/Phnom_Penh:20261022T113000
+RRULE:FREQ=WEEKLY;BYDAY=TH;UNTIL=20270130T165959Z
+SUMMARY:FECO202 — Computer Architecture & Operating System
+LOCATION:CamTech University — R501
+CATEGORIES:CLASS
+TRANSP:OPAQUE
+DESCRIPTION:Software Engineering Year 2 (FECO-S2) — Term I 2026–2027. L
+ ecturer: Mr. Taing Tomeng. Regular class schedule from the official academ
+ ic timetable emailed 16 October 2026. No classes shown on university holid
+ ays or scheduled exam periods. Exact exam dates\, makeup classes and chang
+ es are announced separately.
+EXDATE;TZID=Asia/Phnom_Penh:20261029T083000,20261210T083000,20270107T083000
+ ,20270128T083000
+END:VEVENT
+BEGIN:VEVENT
+UID:d2954ea3adf70dfa579cac199@camtech-academic-calendar.local
+DTSTAMP:20261020T160000Z
+DTSTART;TZID=Asia/Phnom_Penh:20261022T133000
+DTEND;TZID=Asia/Phnom_Penh:20261022T163000
+RRULE:FREQ=WEEKLY;BYDAY=TH;UNTIL=20270130T165959Z
+SUMMARY:FESE206 — Human–Computer Interaction (Class B)
+LOCATION:CamTech University — R502
+CATEGORIES:CLASS
+TRANSP:OPAQUE
+DESCRIPTION:Software Engineering Year 2 (FECO-S2) — Term I 2026–2027. L
+ ecturer: Ms. Nang Hseing Noom Khay. Regular class schedule from the offici
+ al academic timetable emailed 16 October 2026. No classes shown on univers
+ ity holidays or scheduled exam periods. Exact exam dates\, makeup classes 
+ and changes are announced separately.
+EXDATE;TZID=Asia/Phnom_Penh:20261029T133000,20261210T133000,20270107T133000
+ ,20270128T133000
+END:VEVENT
+BEGIN:VEVENT
+UID:dff5f29e3b31cf680130a7a67@camtech-academic-calendar.local
+DTSTAMP:20261020T160000Z
+DTSTART;TZID=Asia/Phnom_Penh:20261023T083000
+DTEND;TZID=Asia/Phnom_Penh:20261023T113000
+RRULE:FREQ=WEEKLY;BYDAY=FR;UNTIL=20270130T165959Z
+SUMMARY:FECO205 — Data Structure and Algorithm
+LOCATION:CamTech University — R502
+CATEGORIES:CLASS
+TRANSP:OPAQUE
+DESCRIPTION:Software Engineering Year 2 (FECO-S2) — Term I 2026–2027. L
+ ecturer: Mr. Chorn Sopheaktra. Regular class schedule from the official ac
+ ademic timetable emailed 16 October 2026. No classes shown on university h
+ olidays or scheduled exam periods. Exact exam dates\, makeup classes and c
+ hanges are announced separately.
+EXDATE;TZID=Asia/Phnom_Penh:20261211T083000,20270101T083000,20270129T083000
+END:VEVENT
+END:VCALENDAR
