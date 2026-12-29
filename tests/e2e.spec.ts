@@ -45,6 +45,7 @@ function todayCell(data: DashboardResponse) {
 }
 
 async function capture(page: Page, name: string) {
+  if (process.env.CAPTURE_SCREENSHOTS !== '1') return;
   const { width, height } = page.viewportSize()!;
   await page.mouse.move(0, 0);
   await page.evaluate(async () => {
@@ -52,9 +53,10 @@ async function capture(page: Page, name: string) {
     await document.fonts.ready;
   });
   await expect(page.locator('[aria-busy="true"]:visible, [data-motion]:visible[style*="opacity"], .toast')).toHaveCount(0);
+  await expect(page.getByRole('tabpanel')).toBeInViewport();
   await page.screenshot({
     path: `qa/lifeos/${name}-${width}x${height}.png`,
-    fullPage: width >= 769,
+    fullPage: width === 1440 && name !== 'today-morph-inspector',
     animations: 'disabled',
   });
 }
@@ -86,15 +88,60 @@ test('fresh boot loads CamTech and distinguishes untracked days from zero activi
   await expect(grid.locator('[aria-current="date"]')).toHaveAttribute('data-state', 'zero');
   await expect(page).toHaveTitle('LifeOS');
   expect(await page.content()).not.toMatch(/lopy/i);
-  await capture(page, 'today-empty-desktop');
+  await expect(page.locator('html[data-palette="linear"][data-mode="dark"]')).toHaveCSS('background-color', 'rgb(8, 9, 10)');
+  await expect(page.getByRole('button', { name: /^(Light|Classic|Neon)$/i, includeHidden: true })).toHaveCount(0);
+  await expect(page.getByRole('tabpanel')).not.toContainText(/Focus Studio/i);
 });
+
+const names = ['Today', 'Projects', 'Home Lab', 'Calendar', 'Research', 'Vault'];
+const hashes = ['home', 'projects', 'homelab', 'planner', 'research', 'vault'];
+
+function tab(page: Page, index: number) {
+  return page.getByRole('tab', { name: `0${index + 1} · ${names[index]}`, exact: true });
+}
+
+async function selected(page: Page, index: number) {
+  const hash = hashes[index];
+  await expect(page).toHaveURL('/#' + hash);
+  await expect(tab(page, index)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toHaveId('os-panel-' + hash);
+  await expect(page.locator('.embla__slide[inert][aria-hidden="true"]')).toHaveCount(5);
+}
 
 test.describe('Workspace', () => {
   test.beforeEach(async ({ page }) => {
     await post(page, 'reset');
   });
 
-  test('quick capture, subtask credit, explicit completion and undo', async ({ page }) => {
+  test('workspace tabs, arrows, shortcuts and desktop dock synchronize with Embla', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('tablist', { name: 'Workspaces' }).getByRole('tab')).toHaveCount(6);
+    for (const i of names.keys()) {
+      await tab(page, i).click();
+      await selected(page, i);
+    }
+    await page.keyboard.press('ArrowRight');
+    await selected(page, 0);
+    await expect(tab(page, 0)).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await selected(page, 5);
+    await expect(tab(page, 5)).toBeFocused();
+    for (const i of names.keys()) {
+      await page.keyboard.press('Alt+' + (i + 1));
+      await selected(page, i);
+    }
+    const dock = page.getByRole('navigation', { name: 'Workspace dock' });
+    for (const [i, name] of names.entries()) {
+      const item = button(dock, name);
+      await item.click();
+      await selected(page, i);
+      await expect(item).toHaveAttribute('aria-current', 'page');
+      await expect(dock.locator('.os-dock-pip')).toHaveCount(1);
+      await expect(dock.locator('.os-dock-slot:has([aria-current="page"]) .os-dock-pip')).toBeVisible();
+    }
+  });
+
+  test('quick capture morphs into an inspector with subtask credit and a persistent resume note', async ({ page }) => {
     await page.goto('/');
     await enter(page.getByRole('textbox', { name: 'Quick capture' }), gazebo + ' /cashew-s3 @today');
     const row = page.getByRole('article').filter({ hasText: gazebo });
@@ -102,32 +149,40 @@ test.describe('Workspace', () => {
     const { todayDate, todayTasks } = await dashboard(page);
     expect(todayTasks).toMatchObject([{ title: gazebo, projectSlug: 'cashew-s3', plannedDate: todayDate }]);
 
-    await row.locator('summary').click();
+    await button(row, gazebo).click();
+    const inspector = page.getByRole('dialog', { name: 'Inspect ' + gazebo });
+    await expect(inspector).toBeVisible();
+    expect(await inspector.evaluate(el => el.closest('.embla__container') === null)).toBe(true);
     for (const title of ['Log velocity commands', 'Verify the watchdog']) {
-      await enter(row.getByRole('textbox', { name: 'Add subtask' }), title);
-      await expect(row.getByRole('checkbox', { name: title })).toBeVisible();
+      await enter(inspector.getByRole('textbox', { name: 'Add subtask' }), title);
+      await expect(inspector.getByRole('checkbox', { name: title })).toBeVisible();
     }
-    const firstStep = row.getByRole('checkbox', { name: 'Log velocity commands' });
+    const meter = inspector.getByRole('meter', { name: 'Subtask completion' });
+    await expect(meter).toHaveAttribute('aria-valuenow', '0');
+    await expect(meter).toHaveAttribute('aria-valuemax', '2');
+    const firstStep = inspector.getByRole('checkbox', { name: 'Log velocity commands' });
     await firstStep.click();
     await expect(firstStep).toBeChecked();
-    await expect(row.locator('summary')).toHaveText('Subtasks · 1/2');
-    const cell = page.getByRole('group', { name: 'Daily activity' }).locator('[aria-current="date"]');
-    await expect(cell).toHaveAttribute('data-state', 'active');
+    await expect(meter).toHaveAttribute('aria-valuenow', '1');
+    await capture(page, 'today-morph-inspector');
     const partial = await dashboard(page);
     expect(partial.todayTasks).toMatchObject([{ id: todayTasks[0].id, status: 'planned', completedAt: null }]);
     expect(todayCell(partial)).toMatchObject({ state: 'active', totalPoints: 1, completedSubtasks: 1, completedTasks: 0 });
 
-    await row.getByRole('checkbox', { name: 'Complete ' + gazebo }).click();
-    await expect(row).toHaveCount(0);
-    const done = await dashboard(page);
-    expect(done.todayTasks).toEqual([]);
-    expect(todayCell(done)).toMatchObject({ totalPoints: 2, completedTasks: 1 });
-    await button(page, 'Undo').click();
-    await expect(row.locator('summary')).toHaveText('Subtasks · 1/2');
-    const restored = await dashboard(page);
-    expect(restored.todayTasks).toEqual(partial.todayTasks);
-    expect(restored.doneTasks).toEqual([]);
-    expect(todayCell(restored)).toEqual(todayCell(partial));
+    const note = 'Check cmd_vel watchdog timeout';
+    await enter(inspector.getByLabel('Where to resume'), note);
+    await expect(button(inspector, 'Resume')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(inspector).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Daily activity' }).locator('[aria-current="date"]'))
+      .toHaveAttribute('data-state', 'active');
+    await page.reload();
+    const banner = page.locator('.resume');
+    await expect(banner.locator('p')).toHaveText(note);
+    await expect(banner.locator('strong')).toHaveText(gazebo);
+    await button(banner, 'Resume').click();
+    await expect(banner).toHaveCount(0);
+    expect(await dashboard(page)).toMatchObject({ interruptedTask: null, focusTask: { title: gazebo, resumeNote: note } });
   });
 
   test('planning an Inbox task for Today preserves its separate deadline', async ({ page }) => {
@@ -141,43 +196,94 @@ test.describe('Workspace', () => {
     await page.getByTestId('quick-capture-area').selectOption('university');
     await page.getByTestId('quick-capture-deadline').fill(deadlineDate);
     await page.getByTestId('quick-capture-submit').click();
-    await page.getByText('Inbox · 1', { exact: true }).click();
+    await page.getByRole('tabpanel').getByText('Inbox · 1', { exact: true }).click();
     const { inboxTasks } = await dashboard(page);
     expect(inboxTasks).toMatchObject([{ title, plannedDate: null, deadlineDate }]);
     await button(page, 'Plan today').click();
-    await expect(page.getByText('Inbox · 0', { exact: true })).toBeVisible();
+    await expect(page.getByRole('tabpanel').getByText('Inbox · 0', { exact: true })).toBeVisible();
     const planned = await dashboard(page);
     expect(planned.inboxTasks).toEqual([]);
     expect(planned.todayTasks).toMatchObject([{ id: inboxTasks[0].id, plannedDate: todayDate, deadlineDate }]);
+    const complete = page.getByRole('checkbox', { name: 'Complete ' + title });
+    await complete.click();
+    await expect(complete).toHaveCount(0);
+    const done = await dashboard(page);
+    expect(done.todayTasks).toEqual([]);
+    expect(todayCell(done)).toMatchObject({ totalPoints: 1, completedTasks: 1 });
+    await button(page, 'Undo').click();
+    await expect(complete).toBeVisible();
+    const restored = await dashboard(page);
+    expect(restored.todayTasks).toEqual(planned.todayTasks);
+    expect(restored.doneTasks).toEqual([]);
+    expect(todayCell(restored)).toEqual(todayCell(planned));
   });
 
-  test('focus timer survives reload and interruption keeps the exact resume note', async ({ page }) => {
-    await post(page, 'tasks', { title: gazebo, plannedDate: (await dashboard(page)).todayDate });
+  test('top bar focus timer counts wall time once through reload, pause and reset', async ({ page }) => {
     await page.goto('/');
-    await button(page, 'Focus ' + gazebo).click();
-    await expect(page.locator('.focus strong')).toHaveText(gazebo);
-    await button(page, 'Start').click();
-    await expect(page.locator('.timer output')).toHaveText(/^24:\d\d$/);
+    const pill = page.getByRole('banner').getByRole('button', { name: /^Focus timer/ });
+    const timer = page.getByRole('dialog', { name: 'Focus timer' });
+    await pill.click();
+    const start = button(timer, 'Start');
+    await expect(start).toBeVisible();
+    const before = Date.now();
+    await start.click();
+    await expect(button(timer, 'Pause')).toBeVisible();
     const { startedAt } = (await dashboard(page)).focusTimer;
     expect(startedAt).toBeTruthy();
+    await page.waitForTimeout(1200);
     await page.reload();
-    await expect(button(page, 'Pause')).toBeVisible();
+    await expect(pill).toContainText(/24:\d\d/);
     const { focusTimer } = await dashboard(page);
     expect(focusTimer).toMatchObject({ running: true, startedAt });
     expect(focusTimer.elapsedSeconds).toBeGreaterThanOrEqual(1);
+    expect(focusTimer.elapsedSeconds).toBeLessThanOrEqual(Math.floor((Date.now() - before) / 1000));
+    await pill.click();
+    await button(timer, 'Pause').click();
+    await expect(start).toBeVisible();
+    const paused = (await dashboard(page)).focusTimer;
+    expect(paused.running).toBe(false);
+    expect(paused.elapsedSeconds).toBeGreaterThanOrEqual(focusTimer.elapsedSeconds);
+    expect(paused.elapsedSeconds).toBeLessThanOrEqual(Math.floor((Date.now() - before) / 1000));
+    await button(timer, 'Reset').click();
+    await expect(timer.locator('output')).toHaveText('25:00');
+    expect((await dashboard(page)).focusTimer).toMatchObject({ running: false, elapsedSeconds: 0 });
+  });
 
-    const note = 'Check cmd_vel watchdog timeout';
-    await button(page, 'Interrupt').click();
-    await enter(page.getByRole('textbox', { name: 'Where to resume' }), note);
-    await expect(button(page, 'Resume')).toBeVisible();
-    await page.reload();
-    const banner = page.locator('.panel').filter({ has: button(page, 'Resume') });
-    await expect(banner.locator('p')).toHaveText(note);
-    await expect(banner.locator('strong')).toHaveText(gazebo);
-    expect((await dashboard(page)).focusTimer.running).toBe(false);
-    await button(page, 'Resume').click();
-    await expect(banner).toHaveCount(0);
-    expect(await dashboard(page)).toMatchObject({ interruptedTask: null, focusTask: { title: gazebo, resumeNote: note } });
+  test('velocity chart supports pointer and keyboard scrubbing', async ({ page }) => {
+    await populate(page);
+    await page.goto('/');
+    await button(page, 'Chart').click();
+    const chart = page.getByRole('slider', { name: '16-week activity velocity' });
+    await expect(chart).toBeVisible();
+    await capture(page, 'today-velocity-chart');
+    for (const [key, index] of [['Home', '0'], ['ArrowRight', '1'], ['ArrowLeft', '0'], ['End', '111']]) {
+      const previous = await chart.getAttribute('aria-valuetext');
+      await chart.press(key);
+      await expect(chart).toHaveAttribute('aria-valuenow', index);
+      await expect(chart).not.toHaveAttribute('aria-valuetext', previous!);
+    }
+    const last = await chart.getAttribute('aria-valuetext');
+    await chart.hover();
+    await expect(chart).toHaveAttribute('aria-valuenow', /^(55|56)$/);
+    await expect(chart).not.toHaveAttribute('aria-valuetext', last!);
+    await expect(chart).toHaveAttribute('aria-valuetext', /Before start/);
+  });
+
+  test('Home Lab measures a fresh health probe and shows telemetry', async ({ page }) => {
+    await populate(page);
+    await page.goto('/#homelab');
+    const spark = page.getByRole('slider', { name: 'Homeserver health latency sparkline' });
+    await expect(spark).toHaveAttribute('aria-valuetext', /milliseconds/);
+    const samples = Number(await spark.getAttribute('aria-valuemax'));
+    const response = page.waitForResponse('**/api/health');
+    await button(page, 'Probe').click();
+    expect((await response).ok()).toBe(true);
+    await expect(spark).toHaveAttribute('aria-valuemax', String(samples + 1));
+    await expect(page.getByText(/^RTT \d+\.\dms$/)).toBeVisible();
+    for (const name of ['AI Budget Ledger', 'CamTech ICS', 'Vault Notes', '/homelab Subtasks']) {
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+    }
+    await capture(page, 'homelab-telemetry');
   });
 
   test('a completed habit contributes one point and persists with reflection', async ({ page }) => {
@@ -185,7 +291,10 @@ test.describe('Workspace', () => {
     await button(page, 'Add habit').click();
     await enter(page.getByRole('textbox', { name: 'Habit name' }), habit);
     const check = page.getByRole('checkbox', { name: habit });
+    const meter = page.getByRole('meter', { name: 'Daily habit completion' });
+    await expect(meter).toHaveAttribute('aria-valuenow', '0');
     await check.click();
+    await expect(meter).toHaveAttribute('aria-valuenow', '1');
     await expect(page.getByRole('heading', { name: 'Daily habits · 1/1' })).toBeVisible();
     const reflection = 'Explained the controller timeout in English.';
     const input = page.getByRole('textbox', { name: 'Reflection' });
@@ -199,7 +308,7 @@ test.describe('Workspace', () => {
 
   test('University renders five courses and imports a Classroom assignment only once', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: '/university' }).click();
+    await tab(page, 1).click();
     const courses = page.locator('.course strong');
     await expect(courses).toHaveCount(5);
     for (const code of ['FECO201', 'FESE207', 'FECO202', 'FESE206', 'FECO205']) {
@@ -247,7 +356,7 @@ test.describe('Workspace', () => {
     const title = await first.locator('strong').innerText();
     await button(first, 'Task').click();
     await expect(first.getByText('Added')).toBeVisible();
-    await expect(page.getByRole('article').filter({ has: button(page, 'Focus ' + title) })).toBeVisible();
+    await expect(page.getByRole('article').filter({ has: button(page, title) })).toBeVisible();
     expect((await dashboard(page)).inboxTasks).toMatchObject([{
       title, projectSlug: 'cashew-s3', completedAt: null, nextStep: await first.locator('p').innerText(),
     }]);
@@ -256,10 +365,9 @@ test.describe('Workspace', () => {
   });
 
   test('Calendar & Week persists and deletes a custom event', async ({ page }) => {
-    await page.goto('/#projects');
-    await button(page, 'Calendar & Week').click();
+    await page.goto('/#planner');
     await expect(page.getByRole('group', { name: 'Calendar view' })).toBeVisible();
-    await button(page, 'Event').click();
+    await button(page.getByRole('tabpanel').locator('.page-head'), 'Event').click();
     const dialog = page.getByRole('dialog', { name: 'Add event' });
     const title = 'Gazebo demo rehearsal';
     await dialog.getByLabel('Title').fill(title);
@@ -284,14 +392,23 @@ test.describe('Workspace', () => {
     await expect(page.getByText('Champion', { exact: true })).toBeVisible();
     await expect(page.locator('.champion')).toHaveText(/^83 · .+ · 95\.3%$/);
     await expect(page.locator('.research .nx-row strong')).toHaveText(['R1', 'R2', 'R3', 'Final']);
-    const table = page.getByRole('table');
+    const table = page.getByRole('region', { name: 'Weighted audit matrix' }).getByRole('table');
     await expect(table.locator('thead th')).toHaveText(['Criterion', 'Weight', 'CX', '85', '83']);
     await expect(table.getByRole('row', { name: /Weighted total/ }).locator('strong'))
       .toHaveText(['84.5%', '93.0%', '95.3%']);
     const { decisionBracket } = await dashboard(page);
     expect(decisionBracket?.synthesizedRules.length).toBeGreaterThan(0);
     await expect(page.getByRole('listitem')).toHaveText(decisionBracket!.synthesizedRules);
+    const references = page.getByRole('region', { name: 'Reference library attribution matrix' }).getByRole('table');
+    for (const library of ['motion', 'embla-carousel-react']) {
+      await expect(references.getByRole('row').filter({ has: page.getByText(library, { exact: true }) })).toContainText('MIT');
+    }
     await capture(page, 'research-bracket');
+    for (const name of ['Wireframe UI', 'Fine Dot', 'Layout Scan']) {
+      await button(page, name).click();
+      await expect(page.locator('.t-gen')).toBeVisible();
+      await expect(page.locator('.t-gen')).toHaveCount(0);
+    }
   });
 
   test('active recall and personal wins survive reload', async ({ page }) => {
@@ -305,7 +422,7 @@ test.describe('Workspace', () => {
     await page.reload();
     await session.click();
     await expect(page.getByText('The queue visits each level in order.')).toBeVisible();
-    await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name: '/personal' }).click();
+    await page.getByRole('navigation', { name: 'Select project' }).getByRole('link', { name: '/personal' }).click();
     const win = 'Traced the queue without hints';
     await page.getByTestId('win-title-input').fill(win);
     await page.getByTestId('win-category-select').selectOption('Study');
@@ -321,25 +438,25 @@ test.describe('Workspace', () => {
     const secret = 'Private rehearsal notes for the orchard demonstration.';
     const preview = page.getByTestId('vault-markdown-preview');
     const activePath = page.getByTestId('vault-active-path');
-    const workspace = page.getByRole('navigation', { name: 'Workspace' });
     await populate(page);
     await page.goto('/');
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
     expect(await page.content()).not.toContain(secret);
     expect(JSON.stringify(await dashboard(page))).not.toContain(secret);
-    await workspace.getByRole('link', { name: 'Vault' }).click();
+    await tab(page, 5).click();
     const privateFile = page.getByTestId('vault-file-' + profile);
     await expect(privateFile.getByText('Private', { exact: true })).toBeVisible();
     await privateFile.click();
     await expect(activePath).toHaveText(profile);
     await expect(page.getByRole('region', { name: 'Markdown note' }).getByText('Private', { exact: true })).toBeVisible();
     await expect(preview).toContainText(secret);
-    await workspace.getByRole('link', { name: 'Today' }).click();
+    await tab(page, 0).click();
     await expect(page.getByRole('heading', { name: 'Today', exact: true })).toBeVisible();
-    expect(await page.locator('body').innerText()).not.toContain(secret);
-    await expect(preview).toBeHidden();
+    await expect(preview).toHaveCount(0);
+    expect(await page.locator('body').textContent()).not.toContain(secret);
+    expect(await page.locator('body').innerHTML()).not.toContain(secret);
 
-    await workspace.getByRole('link', { name: 'Vault' }).click();
+    await tab(page, 5).click();
     const normalFile = page.getByTestId('vault-file-' + normal);
     await normalFile.click();
     await expect(activePath).toHaveText(normal);
@@ -361,7 +478,7 @@ test.describe('Workspace', () => {
     expect(before.todayTasks).toHaveLength(3);
     expect(before.habits).toHaveLength(1);
     expect(before.todayEvents.some(event => event.source === 'custom')).toBe(true);
-    await page.getByRole('link', { name: 'Settings', exact: true }).click();
+    await button(page, 'Settings').click();
     const reset = button(page, 'Clear app data');
     await reset.click();
     await expect(page.getByText('This cannot be undone. Clear all app data?')).toBeVisible();
@@ -376,9 +493,9 @@ test.describe('Workspace', () => {
     expect(await note.json()).toMatchObject({ content: saved, visibility: 'normal' });
   });
 
-  test('Escape closes Ask LifeOS, both editors and Appearance and returns focus', async ({ page }) => {
+  test('Escape closes Ask OS and both editors and returns focus', async ({ page }) => {
     await page.goto('/');
-    const ask = button(page.getByRole('banner'), 'Ask LifeOS');
+    const ask = button(page.getByRole('banner'), 'Ask OS');
     await ask.click();
     const prompt = page.getByRole('textbox', { name: 'Message' });
     await expect(prompt).toBeFocused();
@@ -396,112 +513,68 @@ test.describe('Workspace', () => {
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(opener).toBeFocused();
     }
-    const appearance = button(page, 'Appearance');
-    await appearance.click();
-    await button(page, 'Light').focus();
-    await page.keyboard.press('Escape');
-    await expect(appearance).toHaveAttribute('aria-expanded', 'false');
-    await expect(appearance).toBeFocused();
   });
 
-  test('Classic and Linear support both modes, Neon forces dark and restores the saved mode', async ({ page }) => {
-    await populate(page);
-    await page.goto('/');
-    await expect(page.locator('.focus strong')).toHaveText(gazebo);
-    const root = page.locator('html');
-    async function palette(name: string, mode: string, color: string) {
-      await expect(root).toHaveAttribute('data-palette', name);
-      await expect(root).toHaveAttribute('data-mode', mode);
-      await expect(root).toHaveCSS('background-color', color);
-      await expect(root).toHaveCSS('font-family', name === 'neon' ? /monospace/ : /InterVariable/);
-    }
-    async function choose(name: string) {
-      await button(page, 'Appearance').click();
-      await button(page, name).click();
-      await button(page, 'Appearance').click();
-      await expect(button(page, 'Appearance')).toHaveAttribute('aria-expanded', 'false');
-    }
-    await palette('classic', 'dark', 'rgb(14, 15, 17)');
-    await capture(page, 'today-desktop-classic-dark');
-    await choose('Light');
-    await palette('classic', 'light', 'rgb(250, 251, 252)');
-    await capture(page, 'today-desktop-classic-light');
-    await choose('Neon');
-    await palette('neon', 'dark', 'rgb(2, 6, 4)');
-    await capture(page, 'today-desktop-neon');
-    await page.reload();
-    await palette('neon', 'dark', 'rgb(2, 6, 4)');
-    await choose('Classic');
-    await palette('classic', 'light', 'rgb(250, 251, 252)');
-    await choose('Linear');
-    await palette('linear', 'light', 'rgb(255, 255, 255)');
-    await capture(page, 'today-desktop-linear');
-    await choose('Dark');
-    await palette('linear', 'dark', 'rgb(12, 12, 12)');
-    await choose('Neon');
-    await choose('Classic');
-    await palette('classic', 'dark', 'rgb(14, 15, 17)');
-  });
-
-  for (const [width, height] of [[375, 812], [390, 844], [768, 1024], [769, 1024], [1440, 900]]) {
+  for (const [width, height] of [[375, 812], [390, 844], [768, 1024], [1024, 768], [1440, 900]]) {
     const mobile = width <= 768;
     test.describe(`${width}×${height}`, () => {
       test.use({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile });
-      test('populated pages fit the viewport across seven destinations', async ({ page }) => {
+      test('all populated workspaces fit the viewport', async ({ page }) => {
         await populate(page);
-        const nav = page.getByRole('navigation', { name: mobile ? 'Shortcuts' : 'Workspace' });
-        const link = (name: string) => nav.getByRole('link', { name, exact: true });
-        async function fits(view: string) {
-          await expect(page.locator('[aria-busy="true"]:visible')).toHaveCount(0);
-          const size = await page.evaluate(async () => {
-            await document.fonts.ready;
-            return { inner: window.innerWidth, scroll: document.documentElement.scrollWidth };
-          });
-          expect.soft(size.inner, view).toBe(width);
-          expect.soft(size.scroll, view).toBeLessThanOrEqual(width);
-        }
         await page.goto('/');
-        await expect(page.locator('.focus strong')).toHaveText(gazebo);
         await expect(page.getByRole('checkbox', { name: habit })).toBeChecked();
-        await expect(page.getByText('Planned earlier', { exact: true })).toBeVisible();
-        await expect(page.getByText('Subtasks · 1/2', { exact: true })).toBeVisible();
-        await fits('Today');
-        if (width < 400) {
-          const shortcuts = nav.getByRole('link');
-          await expect(shortcuts).toHaveCount(5);
-          for (const item of await shortcuts.all()) {
+        await expect(page.getByRole('tabpanel').getByText('Planned earlier', { exact: true })).toBeVisible();
+        const dock = page.getByRole('navigation', { name: 'Workspace shortcuts' });
+        if (mobile) {
+          const targets = dock.getByRole('button');
+          await expect(targets).toHaveCount(5);
+          for (const item of await targets.all()) {
             await expect(item).toBeInViewport({ ratio: 1 });
             const box = (await item.boundingBox())!;
-            expect(Math.min(box.width, box.height), await item.innerText()).toBeGreaterThanOrEqual(44);
+            expect(Math.min(box.width, box.height), await item.innerText()).toBeGreaterThanOrEqual(48);
           }
-          await capture(page, 'today-mobile');
         }
-
-        await link('Projects').click();
-        await expect(page.getByRole('heading', { name: 'CamTech courses' })).toBeVisible();
-        await fits('/university');
-        await page.getByRole('navigation', { name: 'Select project' }).getByRole('link', { name: '/cashew-s3' }).click();
-        await expect(page.locator('.milestone').first()).toBeVisible();
-        await fits('/cashew-s3');
-        await button(page, 'Calendar & Week').click();
-        await expect(button(page, 'Delete event Robotics team check-in')).toBeVisible();
-        await fits('Calendar');
-        if (width === 390) await capture(page, 'calendar-mobile');
-
-        await link('Vault').click();
-        await expect(page.getByTestId('vault-active-path')).toBeVisible();
-        await fits('Vault');
-        if (mobile) await link('More').click();
-        else await page.getByRole('link', { name: 'Settings', exact: true }).click();
-        await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
-        await fits('Settings');
-        await page.getByRole('link', { name: 'System & research' }).click();
-        await expect(page.getByRole('table')).toBeVisible();
-        await fits('Research');
+        for (const [i, name] of names.entries()) {
+          if (mobile && i >= 4) {
+            await button(dock, 'More').click();
+            await page.getByRole('dialog').getByRole('button', { name: new RegExp(name) }).click();
+          } else if (mobile) await button(dock, name).click();
+          else await tab(page, i).click();
+          await checkLayout(page, name, width);
+          if (width === 1440 && i === 0) await capture(page, 'today-os-desktop');
+          if (width === 390 && i === 0) await capture(page, 'today-os-mobile');
+          if (width === 390 && i === 2) await capture(page, 'homelab-mobile');
+        }
       });
     });
   }
+
+  test('reduced motion keeps workspace navigation and layout intact', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await populate(page);
+    await page.goto('/');
+    for (const i of [5, 2, 0]) {
+      await tab(page, i).click();
+      await selected(page, i);
+      await checkLayout(page, names[i], 1440);
+    }
+  });
 });
+
+async function checkLayout(page: Page, name: string, width: number) {
+  const panel = page.getByRole('tabpanel');
+  await expect(panel.getByRole('heading', { name, level: 1, exact: true })).toBeVisible();
+  if (name === 'Vault') await expect(panel.getByTestId('vault-active-path')).toBeVisible();
+  if (name === 'Calendar') await expect(button(panel, 'Delete event Robotics team check-in')).toBeVisible();
+  if (name === 'Home Lab') await expect(panel.getByText(/^RTT \d+\.\dms$/)).toBeVisible();
+  await expect.poll(() => panel.evaluate(el => Math.round(el.getBoundingClientRect().left))).toBe(0);
+  const size = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return { inner: window.innerWidth, scroll: document.documentElement.scrollWidth };
+  });
+  expect.soft(size.inner, name).toBe(width);
+  expect.soft(size.scroll, name).toBeLessThanOrEqual(size.inner);
+}
 
 async function populate(page: Page) {
   const { todayDate } = await dashboard(page);
