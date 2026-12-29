@@ -45,9 +45,12 @@ export function TaskInspectorOverlay({
         validOpener.focus();
       } else {
         const selector = `[data-task-trigger="${CSS.escape(returnTaskId)}"]`;
-        const el = document.querySelector<HTMLButtonElement>(selector);
+        const find = () =>
+          document.querySelector<HTMLButtonElement>(`.embla__slide[data-active="true"] ${selector}`) ??
+          document.querySelector<HTMLButtonElement>(selector);
+        const el = find();
         if (el) el.focus();
-        else requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(selector)?.focus());
+        else requestAnimationFrame(() => find()?.focus());
       }
     };
   }, []);

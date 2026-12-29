@@ -283,6 +283,7 @@ export interface FocusTimerState {
   running: boolean;
   elapsedSeconds: number;
   baseElapsedSeconds?: number;
+  runningElapsedMs?: number;
   startedAt: string | null;
 }
 

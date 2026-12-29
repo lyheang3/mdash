@@ -16,26 +16,23 @@ export function formatTimerClock(elapsedSeconds: number) {
   return remaining < 0 ? `+${formatted}` : formatted;
 }
 
-export function useLiveFocusSeconds(timer: FocusTimerState | undefined, snapshotAt: number) {
-  const [now, setNow] = useState(() => Date.now());
+export function useLiveFocusSeconds(timer: FocusTimerState | undefined, snapshotPerfAt: number) {
+  const [nowPerf, setNowPerf] = useState(() => performance.now());
 
   useEffect(() => {
-    setNow(Date.now());
+    setNowPerf(performance.now());
     if (!timer?.running) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const id = window.setInterval(() => setNowPerf(performance.now()), 250);
     return () => clearInterval(id);
-  }, [timer?.running, timer?.elapsedSeconds, snapshotAt]);
+  }, [timer?.running, timer?.elapsedSeconds, timer?.runningElapsedMs, snapshotPerfAt]);
 
   if (!timer) return 0;
   if (!timer.running) return Math.max(0, timer.elapsedSeconds);
-  if (timer.startedAt && typeof timer.baseElapsedSeconds === 'number') {
-    const startedMs = Date.parse(timer.startedAt);
-    if (Number.isFinite(startedMs)) {
-      return Math.max(0, timer.baseElapsedSeconds + Math.max(0, Math.floor((now - startedMs) / 1000)));
-    }
+  const deltaMs = Math.max(0, nowPerf - snapshotPerfAt);
+  if (typeof timer.runningElapsedMs === 'number') {
+    return Math.max(0, Math.floor((timer.runningElapsedMs + deltaMs) / 1000));
   }
-  const delta = Math.max(0, Math.floor((now - snapshotAt) / 1000));
-  return Math.max(0, timer.elapsedSeconds + delta);
+  return Math.max(0, timer.elapsedSeconds + Math.floor(deltaMs / 1000));
 }
 
 export function FocusTimerPill({

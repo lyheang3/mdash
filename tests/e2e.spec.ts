@@ -116,10 +116,15 @@ test('fresh boot loads CamTech and distinguishes untracked days from zero activi
       const l2 = lum(bg);
       return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
     };
-    return { segments: ratio('.nx-segments'), dock: ratio('.os-dock-btn') };
+    return {
+      segments: ratio('.nx-segments'),
+      dock: ratio('.os-dock-btn'),
+      preEpoch: ratio('.day[data-state="pre_epoch"]'),
+    };
   });
   expect(contrasts.segments).toBeGreaterThanOrEqual(3);
   expect(contrasts.dock).toBeGreaterThanOrEqual(3);
+  expect(contrasts.preEpoch).toBeGreaterThanOrEqual(3);
 });
 
 const names = ['Today', 'Projects', 'Home Lab', 'Calendar', 'Research', 'Vault'];
@@ -170,6 +175,23 @@ test.describe('Workspace', () => {
     }
     await page.goBack();
     await selected(page, 4);
+    await tab(page, 0).click();
+    await selected(page, 0);
+    await expect.poll(() => page.getByRole('tabpanel').evaluate(el => Math.round(el.getBoundingClientRect().left))).toBe(0);
+    const sawMidSlide = page.evaluate(() => new Promise<boolean>((resolve) => {
+      const target = document.getElementById('os-panel-vault')!;
+      let frames = 0;
+      const tick = () => {
+        const left = target.getBoundingClientRect().left;
+        if (left > 1 && left < window.innerWidth - 1) return resolve(true);
+        if (++frames > 45) return resolve(false);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
+    await tab(page, 5).click();
+    expect(await sawMidSlide).toBe(true);
+    await selected(page, 5);
   });
 
   test('quick capture morphs into an inspector with subtask credit and a persistent resume note', async ({ page }) => {
@@ -315,6 +337,22 @@ test.describe('Workspace', () => {
     await button(timer, 'Reset').click();
     await expect(timer.locator('output')).toHaveText('25:00');
     expect((await dashboard(page)).focusTimer).toMatchObject({ running: false, elapsedSeconds: 0 });
+
+    // Skew browser wall clock +60s and confirm monotonic client + server-authoritative pause stay uninflated
+    await page.evaluate(() => {
+      const real = Date.now.bind(Date);
+      Date.now = () => real() + 60_000;
+    });
+    await start.click();
+    await expect(button(timer, 'Pause')).toBeVisible();
+    await page.waitForTimeout(1100);
+    await expect(pill).toContainText(/^24:5\d$/);
+    await button(timer, 'Pause').click();
+    await expect(start).toBeVisible();
+    const skewedPaused = (await dashboard(page)).focusTimer;
+    expect(skewedPaused.running).toBe(false);
+    expect(skewedPaused.elapsedSeconds).toBeGreaterThanOrEqual(1);
+    expect(skewedPaused.elapsedSeconds).toBeLessThan(15);
   });
 
   test('velocity chart supports pointer and keyboard scrubbing', async ({ page }) => {

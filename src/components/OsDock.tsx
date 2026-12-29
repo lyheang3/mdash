@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -212,6 +212,7 @@ export function OsDock({
         <button
           type="button"
           className="os-mobile-btn"
+          data-more-trigger="true"
           aria-expanded={moreOpen}
           aria-current={moreActive ? 'page' : undefined}
           onClick={() => onToggleMore(!moreOpen)}
@@ -262,6 +263,26 @@ function MobileMoreSheet({
   onOpenSettings: () => void;
 }) {
   const reduced = useReducedMotion();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const raw = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const validOpener = raw && raw !== document.body && raw !== document.documentElement ? raw : null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (validOpener?.isConnected) validOpener.focus();
+      else document.querySelector<HTMLButtonElement>('[data-more-trigger="true"]')?.focus();
+    };
+  }, [onClose]);
+
   return (
     <motion.div
       className="os-sheet-backdrop"
@@ -284,7 +305,7 @@ function MobileMoreSheet({
       >
         <header className="nx-head">
           <h2 className="font-mono">MORE // DESTINATIONS</h2>
-          <button type="button" className="icon-btn" aria-label="Close more menu" onClick={onClose}>
+          <button ref={closeRef} type="button" className="icon-btn" aria-label="Close more menu" onClick={onClose}>
             <X />
           </button>
         </header>

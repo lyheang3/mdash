@@ -458,8 +458,10 @@ export function openDb(dbPath: string, seedPath: string, vaultDir: string) {
     const timer: FocusTimerState = JSON.parse(row.value);
     if (timer.running && timer.startedAt) {
       const baseElapsedSeconds = timer.elapsedSeconds;
-      const elapsedSeconds = baseElapsedSeconds + Math.max(0, Math.floor((Date.now() - Date.parse(timer.startedAt)) / 1000));
-      return { running: true, elapsedSeconds, baseElapsedSeconds, startedAt: timer.startedAt };
+      const deltaMs = Math.max(0, Date.now() - Date.parse(timer.startedAt));
+      const runningElapsedMs = baseElapsedSeconds * 1000 + deltaMs;
+      const elapsedSeconds = baseElapsedSeconds + Math.floor(deltaMs / 1000);
+      return { running: true, elapsedSeconds, baseElapsedSeconds, runningElapsedMs, startedAt: timer.startedAt };
     }
     return { running: false, elapsedSeconds: timer.elapsedSeconds, startedAt: null };
   }
@@ -467,13 +469,14 @@ export function openDb(dbPath: string, seedPath: string, vaultDir: string) {
     if (typeof running !== 'boolean' || typeof elapsedSeconds !== 'number' ||
         !Number.isSafeInteger(elapsedSeconds) || elapsedSeconds < 0)
       throw new HttpError(400, 'Expected a running flag and nonnegative whole seconds');
-    const savedElapsed = !running && pause === true
-      ? Math.max(elapsedSeconds, getFocusTimer().elapsedSeconds)
-      : elapsedSeconds;
+    const current = !running && pause === true ? getFocusTimer() : null;
+    const savedElapsed = current?.running ? current.elapsedSeconds : elapsedSeconds;
     const timer: FocusTimerState = {
       running,
       elapsedSeconds: savedElapsed,
-      ...(running ? { baseElapsedSeconds: savedElapsed, startedAt: new Date().toISOString() } : { startedAt: null }),
+      ...(running
+        ? { baseElapsedSeconds: savedElapsed, runningElapsedMs: savedElapsed * 1000, startedAt: new Date().toISOString() }
+        : { startedAt: null }),
     };
     const stored = { running: timer.running, elapsedSeconds: timer.elapsedSeconds, startedAt: timer.startedAt };
     db.run("INSERT OR REPLACE INTO meta VALUES('focus_timer',?)", [JSON.stringify(stored)]);

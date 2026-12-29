@@ -221,16 +221,22 @@ export function ResearchBracketView() {
               </span>
             ))}
           </div>
-          {notes.map((n) => (
-            <button
-              type="button"
-              className="nx-link"
-              key={n}
-              onClick={() => openNote('01-Agent-Pipeline/' + n + '.md')}
-            >
-              {n.slice(3).replaceAll('-', ' ')}
-            </button>
-          ))}
+          {notes
+            .filter(
+              (n) =>
+                n !== '02-Agent-Memory-And-Tasks' ||
+                data.vaultFiles.some((f) => f.path === '01-Agent-Pipeline/' + n + '.md'),
+            )
+            .map((n) => (
+              <button
+                type="button"
+                className="nx-link"
+                key={n}
+                onClick={() => openNote('01-Agent-Pipeline/' + n + '.md')}
+              >
+                {n.slice(3).replaceAll('-', ' ')}
+              </button>
+            ))}
         </section>
       </div>
     </div>

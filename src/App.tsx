@@ -40,7 +40,7 @@ function NexusApp() {
   const [inspectedId, setInspectedId] = useState<string | null>(null);
 
   const [data, setData] = useState<DashboardResponse | null>(null);
-  const [timerSnapshotAt, setTimerSnapshotAt] = useState(() => Date.now());
+  const [timerSnapshotAt, setTimerSnapshotAt] = useState(() => performance.now());
   const [offline, setOffline] = useState(!navigator.onLine);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -63,30 +63,38 @@ function NexusApp() {
     vaultLeaveGuardRef.current = shouldConfirm;
   }, []);
 
-  const [emblaRef, emblaApi] = useEmblaCarousel({
-    axis: 'x',
-    loop: false,
-    align: 'start',
-    containScroll: 'trimSnaps',
-    duration: reducedMotion ? 0 : 22,
-    startIndex: activeIndex,
-    watchDrag: (_api, evt) => {
-      if (activeIndexRef.current === 5 && vaultLeaveGuardRef.current) return false;
-      const target = evt.target as HTMLElement | null;
-      return !target?.closest(
-        'input, textarea, button, select, a, label, [role="slider"], .activity-scroll, .table-scroll, [data-prevent-drag]',
-      );
-    },
-  });
+  const [initialSlideIndex] = useState(activeIndex);
+  const watchDrag = useCallback((_api: unknown, evt: MouseEvent | TouchEvent) => {
+    if (activeIndexRef.current === 5 && vaultLeaveGuardRef.current) return false;
+    const target = evt.target as HTMLElement | null;
+    return !target?.closest(
+      'input, textarea, button, select, a, label, [role="slider"], .activity-scroll, .table-scroll, [data-prevent-drag]',
+    );
+  }, []);
+  const emblaOptions = useMemo(
+    () => ({
+      axis: 'x' as const,
+      loop: false,
+      align: 'start' as const,
+      containScroll: 'trimSnaps' as const,
+      duration: reducedMotion ? 0 : 22,
+      startIndex: initialSlideIndex,
+      watchDrag,
+    }),
+    [reducedMotion, initialSlideIndex, watchDrag],
+  );
+  const [emblaRef, emblaApi] = useEmblaCarousel(emblaOptions);
 
   const refresh = useCallback(async () => {
     const id = ++request.current;
     setLoading(true);
+    const reqPerf = performance.now();
     try {
       const next = await api.getDashboard();
+      const resPerf = performance.now();
       if (request.current !== id) return;
       setData(next);
-      setTimerSnapshotAt(Date.now());
+      setTimerSnapshotAt((reqPerf + resPerf) / 2);
       setLoadError('');
     } catch (e) {
       if (request.current === id) setLoadError(e instanceof Error ? e.message : 'Dashboard unavailable');
@@ -231,7 +239,8 @@ function NexusApp() {
     const key = (e: KeyboardEvent) => {
       if (!loaded || e.isComposing || e.repeat) return;
       const inInput = !!(e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]');
-      const modalOpen = !!document.querySelector('dialog[open]') || !!inspectedId || focusOpen || settingsOpen;
+      const modalOpen =
+        !!document.querySelector('dialog[open]') || !!inspectedId || focusOpen || settingsOpen || !!editor || !!event || moreOpen;
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -239,7 +248,7 @@ function NexusApp() {
         return;
       }
 
-      if (e.altKey && !e.metaKey && !e.ctrlKey && !inInput) {
+      if (!agent && !modalOpen && e.altKey && !e.metaKey && !e.ctrlKey && !inInput) {
         const digit = /^[1-6]$/.test(e.key)
           ? Number(e.key)
           : /^Digit[1-6]$/.test(e.code)
@@ -259,7 +268,7 @@ function NexusApp() {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [loaded, agent, inspectedId, focusOpen, settingsOpen, selectWorkspace, add]);
+  }, [loaded, agent, inspectedId, focusOpen, settingsOpen, editor, event, moreOpen, selectWorkspace, add]);
 
   const notify = (message: string) => setToast({ message });
 
