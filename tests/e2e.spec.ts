@@ -687,6 +687,77 @@ test.describe('Workspace', () => {
     expect(await privateNote.json()).toMatchObject({ content: savedPrivate, visibility: 'private' });
   });
 
+  async function failNextRequest(page: Page, path: string) {
+    await page.evaluate(path => {
+      const browser: Window = window;
+      const original = browser.fetch;
+      browser.fetch = (input, init) => {
+        if (input !== path) return original(input, init);
+        browser.fetch = original;
+        return Promise.resolve(Response.json({ error: 'Unavailable ' + path }, { status: 503 }));
+      };
+    }, path);
+  }
+
+  test('rejected reset preserves private edits and the current workspace', async ({ page }) => {
+    await populate(page);
+    await page.goto('/#vault');
+    await page.getByTestId('vault-file-02-Identity/Profile.md').click();
+    await page.getByTestId('vault-mode-raw').click();
+    const editor = page.getByTestId('vault-raw-editor');
+    const draft = 'Keep this private draft after a rejected reset';
+    await editor.fill(draft);
+    await failNextRequest(page, '/api/reset');
+    await button(page, 'Settings').click();
+    const reset = button(page, 'Clear app data');
+    await reset.click();
+    page.once('dialog', dialog => dialog.accept());
+    await reset.click();
+    await expect(page.getByText('Unavailable /api/reset')).toBeVisible();
+    await button(page, 'Close settings').click();
+    await selected(page, 5);
+    await expect(editor).toHaveValue(draft);
+    await expect(page.locator('#workspace-stage')).toContainText(gazebo);
+    expect((await dashboard(page)).todayTasks).toHaveLength(3);
+  });
+
+  test('successful reset discards stale dashboards even when refresh fails, then retries on Today', async ({ page }) => {
+    await populate(page);
+    await page.goto('/#vault');
+    await selected(page, 5);
+    await expect(page.locator('#workspace-stage')).toContainText(gazebo);
+    const before = await dashboard(page);
+    const delayed = Promise.withResolvers<void>();
+    await page.route('**/api/dashboard', async route => {
+      await delayed.promise;
+      await route.fulfill({ json: before });
+    }, { times: 1 });
+    const pending = page.waitForRequest('**/api/dashboard');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const stale = await pending;
+    await failNextRequest(page, '/api/dashboard');
+    await button(page, 'Settings').click();
+    const reset = button(page, 'Clear app data');
+    await reset.click();
+    await reset.click();
+    const retry = button(page, 'Retry');
+    await expect(page.getByText('Unavailable /api/dashboard')).toBeVisible();
+    await expect(retry).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(gazebo);
+    await expect(page.locator('#workspace-stage')).toHaveCount(0);
+    delayed.resolve();
+    await (await stale.response())!.finished();
+    await expect(page.locator('#workspace-stage')).toHaveCount(0);
+    await retry.click();
+    await selected(page, 0);
+    await expect(page.locator('#workspace-stage')).toHaveCount(1);
+    await expect(page.locator('.embla__slide')).toHaveCount(6);
+    await expect(page.getByRole('tabpanel')).toBeInViewport();
+    await expect(page.getByRole('tabpanel').getByText(/No tasks planned/)).toBeVisible();
+    await expect(page.locator('body')).not.toContainText(gazebo);
+    expectEmpty(await dashboard(page));
+  });
+
   test('Escape closes Ask OS and both editors and returns focus', async ({ page }) => {
     await page.goto('/');
     const ask = button(page.getByRole('banner'), 'Ask OS');

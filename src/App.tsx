@@ -50,7 +50,6 @@ function NexusApp() {
   const [editor, edit] = useState<Editor | null>(null);
   const [event, setEvent] = useState('');
   const [path, setPath] = useState<{ path?: string } | null>(null);
-  const [revision, setRevision] = useState(0);
 
   const request = useRef(0);
   const syncingHash = useRef(false);
@@ -63,7 +62,7 @@ function NexusApp() {
     vaultLeaveGuardRef.current = shouldConfirm;
   }, []);
 
-  const [initialSlideIndex] = useState(activeIndex);
+  const [initialSlideIndex, setInitialSlideIndex] = useState(activeIndex);
   const watchDrag = useCallback((_api: unknown, evt: MouseEvent | TouchEvent) => {
     if (activeIndexRef.current === 5 && vaultLeaveGuardRef.current) return false;
     const target = evt.target as HTMLElement | null;
@@ -191,6 +190,11 @@ function NexusApp() {
       emblaApi?.scrollTo(nextIndex, !!reducedMotion);
     };
 
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [emblaApi, reducedMotion]);
+
+  useEffect(() => {
     const visible = () => {
       if (document.visibilityState === 'visible') void refresh();
     };
@@ -199,19 +203,17 @@ function NexusApp() {
       if (navigator.onLine) visible();
     };
     void refresh();
-    window.addEventListener('hashchange', onHashChange);
     window.addEventListener('online', network);
     window.addEventListener('offline', network);
     document.addEventListener('visibilitychange', visible);
     const timer = setInterval(visible, 60000);
     return () => {
       clearInterval(timer);
-      window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('online', network);
       window.removeEventListener('offline', network);
       document.removeEventListener('visibilitychange', visible);
     };
-  }, [refresh, emblaApi, reducedMotion]);
+  }, [refresh]);
 
   const loaded = !!data;
 
@@ -311,8 +313,11 @@ function NexusApp() {
     if (vaultLeaveGuardRef.current && !window.confirm('Discard unsaved private note edits?')) return;
     void mutate(async () => {
       await api.resetWorkspace();
+      // Discard the snapshot and any pending reads even if the next dashboard request fails.
+      ++request.current;
+      setData(null);
       vaultLeaveGuardRef.current = false;
-      setRevision((n) => n + 1);
+      setInitialSlideIndex(0);
       setPath(null);
       selectWorkspace(0, 'home');
     }, 'App data cleared. Vault files preserved.');
@@ -410,9 +415,7 @@ function NexusApp() {
                       data-active={isActive ? 'true' : 'false'}
                       className="embla__slide"
                     >
-                      <div className="embla__slide-inner" key={`slide-${ws.id}-${revision}`}>
-                        {slideContent[idx]}
-                      </div>
+                      <div className="embla__slide-inner">{slideContent[idx]}</div>
                     </div>
                   );
                 })}
@@ -470,7 +473,7 @@ function NexusApp() {
               )}
             </Presence>
 
-            <AgentDrawer key={`agent-${revision}`} open={agent} onCloseAgent={() => setAgent(false)} />
+            <AgentDrawer open={agent} onCloseAgent={() => setAgent(false)} />
 
             <Presence>
               {editor && data && (
