@@ -26,19 +26,20 @@ Linear Dark is the sole active appearance (`data-palette="linear" data-mode="dar
 - **50px Sticky Top OS Bar:** Brand mark + `NEXUS OS`, horizontal `role="tablist"` across 6 workspaces (`01 · Today`, `02 · Projects`, `03 · Home Lab`, `04 · Calendar`, `05 · Research`, `06 · Vault`) with spring `layoutId="os-workspace-pill"`, roving `tabIndex`, arrow/Home/End keys, and `Alt+1..6`. Right controls: Compact Morphing Focus Pill (`layoutId="os-focus-module"`), `SYS:OK` LED, Phnom Penh clock, Blueprint Scan, `+ Add` (`/`), `Ask OS` (`⌘K`), Settings sheet.
 - **Embla Spatial Viewport (`embla-carousel-react`):** Horizontal 6-slide track synced with URL hashes, tabs, and OS Dock, with `watchDrag` guards and `inert` + `aria-hidden` on inactive slides. Render all `AnimatePresence` overlays (`FocusTimerPopover`, `TaskInspectorOverlay`, `TaskEditor`, `EventEditor`, `AgentDrawer`, `Settings` modal, `UndoToast`, `OsDock`) outside `.embla__container`.
 - **Expandable Spring OS Dock:** Desktop (`>768px`) bottom-center magnifying dock (`useMotionValue` + `useTransform` + `useSpring`) with floating tooltips and `layoutId="os-dock-pip"`. Mobile (`<=768px`) full-width `64px + safe-area` dock with `>=48×48px` targets (`Today`, `Projects`, `Home Lab`, `Calendar`, `More` sheet).
-- **Focus Timer Snapshot Rule:** Server `focusTimer.elapsedSeconds` already includes elapsed time for running timers; count forward from each fetch snapshot's `Date.now()` (`elapsedSeconds + Math.floor((Date.now() - snapshotAt) / 1000)`) so refreshes never double-count.
+- **Focus timer snapshot.** Use the midpoint of each dashboard request measured with `performance.now()`. Add the nonnegative monotonic delta to the server’s running milliseconds, or to elapsed seconds for older snapshots. Use the server elapsed value while paused.
 
-## Reference-driven interactive modules & MIT attributions
-- `motion` (MIT): Spring workspace indicator, Focus pill morph, Task Inspector shared-element morph, LED springs, Dock physics.
-- `embla-carousel-react` (MIT): Horizontal spatial track with `watchDrag` filtering.
-- `motion-primitives` & `reactbits` (MIT): Cursor-proximity magnifying desktop OS Dock and floating tooltip ergonomics.
-- `smoothui` & `fancycomponents` (MIT): Shared-element expanding card-to-inspector overlay, 3D glare tilt cards, quiet hardware reticles.
-- `8bitcn` (MIT): 16-segment `<SegmentedLedMeter />` (`role="meter"`, `6px` segment radius, monospace `[XX%]` / `[N/M]` readouts).
-- `codrops` (MIT): Lightweight native WebGL2 Bayer 4×4 dither shader (`IndustrialShaderBackdrop`) with pointer-settled 0% idle RAF and static CSS dot fallback.
-- `transitions.dev` (bundled skill): Local UI Generation Lab (`Wireframe UI`, `Fine Dot`, `Layout Scan`).
+## Today and Home Lab
+- **Today.** Put the chosen task or resume action, the current or next commitment, and quick capture first. Keep the queue and agenda ahead of activity and project summaries.
+- **Home Lab.** Label `/api/health` as browser-to-Nexus API round-trip time. Show CamTech ICS as Disabled, Empty, Loaded, or Error, with actual entry counts for Empty and Loaded. Use meters only with a real denominator. Default to local access. `LIFEOS_HOST=0.0.0.0` opts into trusted LAN access, where reachable clients can read and change workspace data.
+
+## Research attributions
+- **MIT dependencies.** `motion` powers tabs, morphs, and springs. `embla-carousel-react` powers the horizontal spatial track.
+- **References.** Motion Primitives and React Bits inspired dock behavior and feedback. SmoothUI and Fancy Components informed inspector motion and surface effects. 8bitcn inspired the LED meter and Codrops inspired the dither backdrop.
+- **Bundled skill.** `transitions.dev` powers the local UI Generation Lab. Keep all nine sources in Research.
 
 ## Controls, privacy, and verification checks
 - Radii strictly `6 / 8 / 12 / 16 px` (`50%` circular LED dots). No `transition: all`, no raw `#hex` in `.tsx`, no `Sparkles`, no emoji in chrome, consistent button wording (`Save`, `Cancel`, `Start`, `Add`).
 - Mobile coarse-pointer activity cells stay compact (`13–14px`) with `44×44px` `<` / `>` day-steppers; `<InteractiveVelocityChart />` and Home Lab RTT sparkline support both pointer and keyboard (`ArrowLeft`/`ArrowRight`/`Home`/`End`/`Escape`) scrubbing.
-- Vault confirms before discarding unsaved private edits when leaving slide 06, clears private notes from state and DOM off-slide (`!active && note?.visibility === 'private'`), and redacts private filenames from save notifications.
-- Gates: `bunx tsc --noEmit`, `bun run build`, `bun test` (46/46), `count-finish.mjs --fail-on warning --radius 6,8,12,16`, and zero legacy brand hits.
+- Honor reduced motion in CSS and custom effects. Use static dither, skip dock magnification and Lab drawing, and switch workspaces without animated scrolling.
+- Vault confirms before discarding unsaved private edits, clears private note content from state and DOM off-slide, and redacts private filenames in save notifications. Commit only allowlisted public vault docs.
+- Run `bun run typecheck`, `bun run build`, `bun test`, and `bun run lint:ui`. Check for legacy branding and record current results.

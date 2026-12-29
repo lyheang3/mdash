@@ -19,12 +19,12 @@ const patterns = [
 const libraryAttributions = [
   ['motion', 'MIT', 'Spring workspace tabs (layoutId), Focus pill morph, Task Inspector morph, LED springs, Dock physics'],
   ['embla-carousel-react', 'MIT', 'Horizontal 6-workspace spatial viewport track with watchDrag guards and keyboard/hash sync'],
-  ['motion-primitives', 'MIT', 'Cursor-proximity magnifying OS Dock (useMotionValue + useTransform + useSpring) and floating labels'],
-  ['reactbits', 'MIT', 'Dock magnification ergonomics and subtle interactive surface feedback'],
-  ['smoothui', 'MIT', 'Shared-element expanding task card-to-inspector sheet and spring-damped popover transitions'],
-  ['fancycomponents', 'MIT', 'Tactile micro-physics, pointer glare tilt cards, and quiet hardware reticle accents'],
-  ['8bitcn', 'MIT', 'Discrete 16-segment retro-industrial LED meter bars with threshold tones and monospace readouts'],
-  ['codrops', 'MIT', 'Native WebGL2 Bayer 4×4 ordered dither fragment shader with pointer-settled 0% idle RAF'],
+  ['Motion Primitives', 'Reference', 'Cursor-proximity dock magnification and floating labels'],
+  ['React Bits', 'Reference', 'Dock magnification and interactive surface feedback'],
+  ['SmoothUI', 'Reference', 'Shared-element task inspector and spring-damped popovers'],
+  ['Fancy Components', 'Reference', 'Pointer glare, card tilt, and reticle accents'],
+  ['8bitcn', 'Reference', '16-segment LED meters and monospace readouts'],
+  ['Codrops', 'Reference', 'Ordered dither backdrop'],
   ['transitions.dev', 'Bundled skill', 'Local UI Generation Lab wireframe, fine dot generation, and blueprint layout scan'],
 ] as const;
 
@@ -100,16 +100,16 @@ export function ResearchBracketView() {
             <thead>
               <tr>
                 <th>Library / Source</th>
-                <th>License</th>
-                <th>Reused Pattern in Nexus OS</th>
+                <th>License or role</th>
+                <th>Nexus OS pattern</th>
               </tr>
             </thead>
             <tbody>
-              {libraryAttributions.map(([name, license, pattern]) => (
+              {libraryAttributions.map(([name, attribution, pattern]) => (
                 <tr key={name}>
                   <th className="font-mono">{name}</th>
                   <td>
-                    <span className="chip font-mono">{license}</span>
+                    <span className="chip font-mono">{attribution}</span>
                   </td>
                   <td>{pattern}</td>
                 </tr>
