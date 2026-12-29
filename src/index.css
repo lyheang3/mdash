@@ -794,6 +794,11 @@ main {
   min-width: 0;
 }
 
+.embla__slide[data-active='false'] {
+  max-height: calc(100dvh - 50px);
+  overflow: hidden;
+}
+
 .embla__slide-inner {
   max-width: 1440px;
   margin: 0 auto;

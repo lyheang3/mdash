@@ -164,7 +164,7 @@ export function HomeLabView({ active }: { active: boolean }) {
             Homeserver RTT Probe
           </h2>
           <span className="font-mono nx-muted">
-            /api/health · {samples.length} samples · avg {avgMs ? `${avgMs}ms` : '—'}
+            /api/health · {samples.length} {samples.length === 1 ? 'sample' : 'samples'} · avg {avgMs ? `${avgMs}ms` : '—'}
           </span>
         </header>
 
@@ -257,7 +257,7 @@ export function HomeLabView({ active }: { active: boolean }) {
             tone={data.cost.overBudget ? 'bad' : budgetPct > 75 ? 'warn' : 'good'}
             readout={`[${Math.min(100, Math.round(budgetPct))}%]`}
           />
-          <small className="font-mono">{data.cost.totalCalls} calls · {data.cost.totalInputTokens + data.cost.totalOutputTokens} tok</small>
+          <small className="font-mono">{data.cost.totalCalls} {data.cost.totalCalls === 1 ? 'call' : 'calls'} · {data.cost.totalInputTokens + data.cost.totalOutputTokens} tok</small>
         </section>
 
         <section className="panel section-card stack" data-motion="card">

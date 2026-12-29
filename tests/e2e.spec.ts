@@ -54,6 +54,7 @@ async function capture(page: Page, name: string) {
   });
   await expect(page.locator('[aria-busy="true"]:visible, [data-motion]:visible[style*="opacity"], .toast')).toHaveCount(0);
   await expect(page.getByRole('tabpanel')).toBeInViewport();
+  await expect.poll(() => page.getByRole('tabpanel').evaluate(el => Math.round(el.getBoundingClientRect().left))).toBe(0);
   await page.screenshot({
     path: `qa/lifeos/${name}-${width}x${height}.png`,
     fullPage: width === 1440 && name !== 'today-morph-inspector',
