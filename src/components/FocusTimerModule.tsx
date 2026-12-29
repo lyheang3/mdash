@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Pause, Play, RotateCcw, Timer, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -16,20 +16,23 @@ export function formatTimerClock(elapsedSeconds: number) {
   return remaining < 0 ? `+${formatted}` : formatted;
 }
 
-export function useLiveFocusSeconds(timer: FocusTimerState | undefined, snapshotAt: number) {
-  const [now, setNow] = useState(() => Date.now());
+export function useLiveFocusSeconds(timer: FocusTimerState | undefined, snapshotPerfAt: number) {
+  const [nowPerf, setNowPerf] = useState(() => performance.now());
 
   useEffect(() => {
-    setNow(Date.now());
+    setNowPerf(performance.now());
     if (!timer?.running) return;
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const id = window.setInterval(() => setNowPerf(performance.now()), 250);
     return () => clearInterval(id);
-  }, [timer?.running, timer?.elapsedSeconds, snapshotAt]);
+  }, [timer?.running, timer?.elapsedSeconds, timer?.runningElapsedMs, snapshotPerfAt]);
 
   if (!timer) return 0;
   if (!timer.running) return Math.max(0, timer.elapsedSeconds);
-  const delta = Math.max(0, Math.floor((now - snapshotAt) / 1000));
-  return Math.max(0, timer.elapsedSeconds + delta);
+  const deltaMs = Math.max(0, nowPerf - snapshotPerfAt);
+  if (typeof timer.runningElapsedMs === 'number') {
+    return Math.max(0, Math.floor((timer.runningElapsedMs + deltaMs) / 1000));
+  }
+  return Math.max(0, timer.elapsedSeconds + Math.floor(deltaMs / 1000));
 }
 
 export function FocusTimerPill({
@@ -99,6 +102,8 @@ export function FocusTimerPopover({
   onClose: () => void;
 }) {
   const reduced = useReducedMotion();
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const liveSeconds = useLiveFocusSeconds(timer, snapshotAt);
   const running = timer.running;
@@ -107,21 +112,45 @@ export function FocusTimerPopover({
   const elapsedSec = liveSeconds % 60;
 
   useEffect(() => {
+    const raw = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const validOpener = raw && raw !== document.body && raw !== document.documentElement ? raw : null;
+    closeBtnRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (!dialogRef.current.contains(document.activeElement) || document.activeElement === first)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!dialogRef.current.contains(document.activeElement) || document.activeElement === last)) {
+        e.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      if (validOpener?.isConnected) validOpener.focus();
+      else document.querySelector<HTMLButtonElement>('.os-focus-pill')?.focus();
+    };
   }, [onClose]);
 
   async function toggle() {
     if (busy) return;
     setBusy(true);
     await onMutate(
-      () => api.saveFocusTimer({ running: !running, elapsedSeconds: liveSeconds }),
+      () => api.saveFocusTimer({ running: !running, elapsedSeconds: liveSeconds, pause: running }),
       running ? 'Focus paused' : 'Focus running',
     );
     setBusy(false);
@@ -149,9 +178,11 @@ export function FocusTimerPopover({
       }}
     >
       <motion.section
+        ref={dialogRef}
         layoutId="os-focus-module"
         className="os-focus-popover panel reticle-panel"
         role="dialog"
+        aria-modal="true"
         aria-label="Focus timer"
         transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
       >
@@ -160,7 +191,7 @@ export function FocusTimerPopover({
             <Timer />
             FOCUS // 25M
           </h2>
-          <button type="button" className="icon-btn" aria-label="Close focus timer" onClick={onClose}>
+          <button ref={closeBtnRef} type="button" className="icon-btn" aria-label="Close focus timer" onClick={onClose}>
             <X />
           </button>
         </header>

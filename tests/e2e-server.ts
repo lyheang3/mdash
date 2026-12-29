@@ -6,6 +6,7 @@ import { createApp } from '../server/index';
 const root = mkdtempSync(join(tmpdir(), 'lifeos-e2e-'));
 process.on('exit', () => rmSync(root, { recursive: true, force: true }));
 delete process.env.LIFEOS_ICS_PATH;
+delete process.env.LIFEOS_HOST;
 delete process.env.OPENAI_API_KEY;
 delete process.env.GEMINI_API_KEY;
 process.env.LIFEOS_SEED_PATH = join(root, 'seed.json');

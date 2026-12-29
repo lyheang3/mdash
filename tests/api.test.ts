@@ -140,6 +140,45 @@ test('weekly expansion respects dates, exact local exclusions, UTC and folded li
     )?.category,
   ).toBe('HOLIDAY');
 });
+test('the server binds to loopback and hides LAN URLs unless explicitly enabled', async () => {
+  const original = process.env.LIFEOS_HOST;
+  try {
+    delete process.env.LIFEOS_HOST;
+    app.close();
+    app = createApp(paths());
+    expect(app.hostname).toBe('127.0.0.1');
+    expect((await request('dashboard')).system.lanUrls).toEqual([]);
+    process.env.LIFEOS_HOST = '0.0.0.0';
+    app.close();
+    app = createApp(paths());
+    expect(app.hostname).toBe('0.0.0.0');
+  } finally {
+    if (original === undefined) delete process.env.LIFEOS_HOST;
+    else process.env.LIFEOS_HOST = original;
+  }
+});
+
+test('dashboard distinguishes a missing ICS file, an empty source, events and read failures', async () => {
+  const { icsPath } = paths();
+  rmSync(icsPath);
+  expect(await request('dashboard')).toMatchObject({ calendarStatus: 'disabled', system: { calendarEventCount: 0 } });
+  for (const content of ['', 'BEGIN:VCALENDAR\nVERSION:2.0\nEND:VCALENDAR']) {
+    writeFileSync(icsPath, content);
+    const empty = await request('dashboard');
+    expect(empty).toMatchObject({ calendarStatus: 'empty', system: { calendarEventCount: 0 } });
+    expect(empty.system.calendarError).toBeUndefined();
+  }
+  writeFileSync(icsPath, ics);
+  expect(await request('dashboard')).toMatchObject({ calendarStatus: 'loaded', system: { calendarEventCount: 4 } });
+  writeFileSync(icsPath, 'This is not an ICS file');
+  expect(await request('dashboard')).toMatchObject({ calendarStatus: 'error', system: { calendarError: 'Invalid calendar file' } });
+  rmSync(icsPath);
+  mkdirSync(icsPath);
+  expect(await request('dashboard')).toMatchObject({
+    calendarStatus: 'error', system: { calendarEventCount: 0, calendarError: 'Could not read calendar file' },
+  });
+});
+
 test('POST /api/reset clears tasks, study sessions, wins, and imported calendars', async () => {
   const cleanApp = createApp({
     dbPath: join(dir, 'clean.sqlite'),
@@ -164,7 +203,7 @@ test('POST /api/reset clears tasks, study sessions, wins, and imported calendars
     await call('study-sessions', 'POST', { courseCode: 'FECO205', topic: 'Temp', predict: 'P', triedCode: 'C', happened: 'H', explainNoHint: 'E', confidence: 3 });
     await call('wins', 'POST', { title: 'Temp win', category: 'Study' });
     expect(t.id).toBeTruthy();
-    expect((await call('dashboard', 'GET')).system.calendarEventCount).toBe(4);
+    expect(await call('dashboard', 'GET')).toMatchObject({ calendarStatus: 'loaded', system: { calendarEventCount: 4 } });
     expect((await call('reset')).ok).toBe(true);
     const d = await call('dashboard', 'GET');
     expect(d.inboxTasks).toEqual([]);
@@ -172,6 +211,7 @@ test('POST /api/reset clears tasks, study sessions, wins, and imported calendars
     expect(d.wins).toEqual([]);
     expect(d.studySessions).toEqual([]);
     expect(d.system.calendarEventCount).toBe(0);
+    expect(d.calendarStatus).toBe('disabled');
   } finally {
     cleanApp.close();
   }
@@ -189,10 +229,13 @@ test('a malformed stored calendar leaves tasks available and can be replaced', a
   await post('tasks', { title: 'Prepare for class' });
   writeFileSync(paths().icsPath, ics.slice(0, ics.lastIndexOf('END:VEVENT')));
   const state = await request('dashboard');
+  expect(state.calendarStatus).toBe('error');
   expect(state.system.calendarError).toContain('Incomplete calendar');
   expect(state.inboxTasks[0].title).toBe('Prepare for class');
   await post('calendar/import-ics', { icsText: ics });
-  expect((await request('dashboard')).system.calendarError).toBeUndefined();
+  const repaired = await request('dashboard');
+  expect(repaired.calendarStatus).toBe('loaded');
+  expect(repaired.system.calendarError).toBeUndefined();
 });
 test('seed runs once even if files arrive after first boot', async () => {
   expect((await request('dashboard')).focusTask).toBeNull();
@@ -420,7 +463,10 @@ test('explicit sync imports only tagged open entries and skips private notes', a
     path: 'Private.md', content: '---\nvisibility: private\n---\n# Personal\n- [ ] Secret #inbox',
   });
   expect(privateNote).toMatchObject({ title: 'Personal', visibility: 'private' });
-  expect((await request('dashboard')).vaultFiles[0]).toMatchObject({ title: 'Personal', visibility: 'private' });
+  expect((await request('vault/files'))[0]).toMatchObject({ title: 'Personal', visibility: 'private' });
+  const dash = await request('dashboard');
+  expect(dash.vaultFiles).toEqual([]);
+  expect(dash.vaultStats).toEqual({ total: 1, normal: 0, private: 1 });
   const original = '- [ ] Existing #inbox\n- [ ] Untagged\n';
   await request('vault/file', 'PUT', {
     path,

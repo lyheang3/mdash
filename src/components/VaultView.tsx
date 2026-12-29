@@ -13,6 +13,7 @@ export interface VaultViewProps {
   onAfterSync: (message: string) => Promise<void>;
   onNotify: (message: string) => void;
   onError: (message: string) => void;
+  onGuardLeaveChange?: (shouldConfirm: boolean) => void;
 }
 
 function renderLightweightMarkdown(md: string) {
@@ -94,6 +95,7 @@ export function VaultView({
   onAfterSync,
   onNotify,
   onError,
+  onGuardLeaveChange,
 }: VaultViewProps) {
   const [files, setFiles] = useState<VaultFileSummary[]>([]);
   const [note, setNote] = useState<VaultFileContent | null>(null);
@@ -106,6 +108,9 @@ export function VaultView({
   const [loadError, setLoadError] = useState<{ message: string; path?: string } | null>(null);
   const [saveError, setSaveError] = useState('');
   const noteRequest = useRef(0);
+  const syncRequest = useRef(0);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const handledPath = useRef<VaultViewProps['initialPath']>(null);
   const filesToggle = useRef<HTMLButtonElement>(null);
   const selectedPath = note?.path;
@@ -119,28 +124,29 @@ export function VaultView({
     setLoadError(null);
     try {
       const file = await api.getVaultFile(path);
-      if (sequence !== noteRequest.current) return;
+      if (!activeRef.current || sequence !== noteRequest.current) return;
       setNote(file);
       setContent(file.content);
       setSaveError('');
       setBrowsing(false);
       if (browsing) filesToggle.current?.focus();
     } catch (err) {
-      if (sequence === noteRequest.current) {
+      if (activeRef.current && sequence === noteRequest.current) {
         setLoadError({ path, message: err instanceof Error ? err.message : 'Could not load the note' });
       }
     } finally {
-      if (sequence === noteRequest.current) setLoading(null);
+      if (activeRef.current && sequence === noteRequest.current) setLoading(null);
     }
   }
 
   async function loadFileList(preferredPath?: string, discard = false) {
+    if (!activeRef.current) return;
     const sequence = ++noteRequest.current;
     setLoading('files');
     setLoadError(null);
     try {
       const list = await api.getVaultFiles();
-      if (sequence !== noteRequest.current) return;
+      if (!activeRef.current || sequence !== noteRequest.current) return;
       handledPath.current = initialPath;
       setFiles(list);
       setLoading(null);
@@ -153,7 +159,7 @@ export function VaultView({
         setSaveError('');
       }
     } catch (err) {
-      if (sequence === noteRequest.current) {
+      if (activeRef.current && sequence === noteRequest.current) {
         setLoading(null);
         setLoadError({
           path: preferredPath,
@@ -171,13 +177,32 @@ export function VaultView({
     };
   }, [active, initialPath]);
 
+  const shouldGuardLeave = !!(active && (saving || syncing || (dirty && note?.visibility === 'private')));
+
+  useEffect(() => {
+    onGuardLeaveChange?.(shouldGuardLeave);
+  }, [shouldGuardLeave, onGuardLeaveChange]);
+
+  useEffect(() => () => {
+    onGuardLeaveChange?.(false);
+  }, [onGuardLeaveChange]);
+
   useLayoutEffect(() => {
-    if (!active && !dirty && note?.visibility === 'private') {
+    if (active) return;
+    noteRequest.current++;
+    syncRequest.current++;
+    setFiles([]);
+    setLoadError(null);
+    setLoading(null);
+    setSyncing(false);
+    setSaving(false);
+    if (note?.visibility === 'private') {
       setNote(null);
       setContent('');
+      setEditing(false);
       setSaveError('');
     }
-  }, [active, dirty, note]);
+  }, [active, note]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -207,6 +232,7 @@ export function VaultView({
     setSaveError('');
     try {
       const updated = await api.saveVaultFile(note.path, content, note.revision);
+      if (!activeRef.current) return;
       setNote((current) => (current === note ? updated : current));
       setFiles((list) =>
         list.map((file) =>
@@ -215,11 +241,11 @@ export function VaultView({
             : file,
         ),
       );
-      onNotify(`Saved ${note.path}`);
+      onNotify(updated.visibility === 'private' ? 'Private note saved' : `Saved ${note.path}`);
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Could not save this note');
+      if (activeRef.current) setSaveError(err instanceof Error ? err.message : 'Could not save this note');
     } finally {
-      setSaving(false);
+      if (activeRef.current) setSaving(false);
     }
   }
 
@@ -227,15 +253,20 @@ export function VaultView({
     if (busy) return;
     const reloadInbox = selectedPath === '01-Inbox/Quick-Capture.md';
     if (reloadInbox && dirty && !window.confirm('Discard unsaved edits?')) return;
+    const syncSeq = ++syncRequest.current;
     setSyncing(true);
     try {
       const res = await api.syncVault();
+      if (!activeRef.current || syncSeq !== syncRequest.current) return;
       await loadFileList(selectedPath, reloadInbox);
+      if (!activeRef.current || syncSeq !== syncRequest.current) return;
       await onAfterSync(res.message ?? 'Obsidian Inbox synced');
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Vault sync failed');
+      if (activeRef.current && syncSeq === syncRequest.current) {
+        onError(err instanceof Error ? err.message : 'Vault sync failed');
+      }
     } finally {
-      setSyncing(false);
+      if (activeRef.current && syncSeq === syncRequest.current) setSyncing(false);
     }
   }
 

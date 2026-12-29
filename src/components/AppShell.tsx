@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   GraduationCap,
@@ -11,6 +11,7 @@ import {
   Scan,
   Settings,
 } from 'lucide-react';
+import { shellSpring } from '../lib/motion';
 import { getPhnomPenhClock } from '../lib/date';
 import { PROJECTS, getProject } from '../lib/categories';
 import { playGeneration } from '../lib/ui-generation';
@@ -126,6 +127,23 @@ export function AppShell({
 
   const activeWorkspace = WORKSPACES[activeIndex] ?? WORKSPACES[0];
 
+  useLayoutEffect(() => {
+    function revealActiveTab() {
+      const tab = tabRefs.current[activeIndex];
+      const list = tab?.parentElement;
+      if (!tab || !list?.clientWidth) return;
+      const bounds = list.getBoundingClientRect();
+      const target = tab.getBoundingClientRect();
+      const inset = 4;
+      const left = target.left - bounds.left - inset;
+      const right = target.right - bounds.right + inset;
+      if (left < 0 || right > 0) list.scrollLeft += left < 0 ? left : right;
+    }
+    revealActiveTab();
+    window.addEventListener('resize', revealActiveTab);
+    return () => window.removeEventListener('resize', revealActiveTab);
+  }, [activeIndex]);
+
   function handleTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, idx: number) {
     let next = -1;
     if (e.key === 'ArrowRight') next = (idx + 1) % WORKSPACES.length;
@@ -135,7 +153,7 @@ export function AppShell({
     if (next < 0) return;
     e.preventDefault();
     onSelectWorkspace(next);
-    tabRefs.current[next]?.focus();
+    tabRefs.current[next]?.focus({ preventScroll: true });
   }
 
   return (
@@ -169,7 +187,7 @@ export function AppShell({
           <span className="os-mobile-ws font-mono">{activeWorkspace.shortLabel}</span>
         </div>
 
-        <div className="os-tablist" role="tablist" aria-label="Workspaces">
+        <motion.div layoutScroll className="os-tablist" role="tablist" aria-label="Workspaces">
           {WORKSPACES.map((ws, idx) => {
             const selected = activeIndex === idx;
             return (
@@ -193,14 +211,14 @@ export function AppShell({
                     layoutId="os-workspace-pill"
                     className="os-tab-pill"
                     aria-hidden="true"
-                    transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
+                    transition={reduced ? { duration: 0 } : shellSpring}
                   />
                 )}
                 <span className="os-tab-label">{ws.label}</span>
               </button>
             );
           })}
-        </div>
+        </motion.div>
 
         <div className="os-controls">
           <FocusTimerPill
@@ -221,7 +239,7 @@ export function AppShell({
           <Clock />
           <button
             type="button"
-            className="icon-btn os-desktop-only"
+            className="icon-btn"
             aria-label="Blueprint scan"
             title="Blueprint scan"
             disabled={!data}
@@ -268,7 +286,16 @@ export function AppShell({
         </div>
       </header>
 
-      <main id="main-content" tabIndex={-1}>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        onFocus={(event) => {
+          if (!event.target.matches('.embla__slide :focus-visible')) return;
+          const clearance = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom);
+          const overlap = event.target.getBoundingClientRect().bottom + clearance - window.innerHeight;
+          if (overlap > 0) window.scrollBy({ top: overlap, behavior: 'instant' });
+        }}
+      >
         {children}
       </main>
     </div>

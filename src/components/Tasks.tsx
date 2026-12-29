@@ -191,14 +191,34 @@ export function InlineAdd({ label, save }: { label: string; save: (title: string
   );
 }
 
+export function TaskResumeActions({ taskId }: { taskId: string }) {
+  const { mutate } = useWorkspace();
+  return (
+    <div className="tools">
+      <button type="button" className="nx-action" onClick={() => mutate(() => api.resumeTask(taskId))}>
+        Resume
+      </button>
+      <button
+        type="button"
+        className="nx-link"
+        onClick={() => mutate(() => api.resumeTask(taskId, { clearNote: true }))}
+      >
+        Clear
+      </button>
+    </div>
+  );
+}
+
 export function TaskRow({
   task: t,
   planDate,
   morphable = false,
+  featured = false,
 }: {
   task: Task;
   planDate?: string;
   morphable?: boolean;
+  featured?: boolean;
 }) {
   const { data, mutate, edit, inspect, inspectedTaskId, complete } = useWorkspace();
   const reduced = useReducedMotion();
@@ -208,13 +228,10 @@ export function TaskRow({
   const due = t.deadlineDate;
   const today = data.todayDate;
   const sharedId = morphable && inspectedTaskId !== t.id ? 'task-card-' + t.id : undefined;
-
-  return (
-    <motion.article
-      layoutId={sharedId}
-      className="task nx-row"
-      transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 34 }}
-    >
+  const cue = t.resumeNote || t.nextStep;
+  const rowClass = featured ? 'task task-featured nx-row' : 'task nx-row';
+  const inner = (
+    <>
       <StrokeCheck
         label={'Complete ' + t.title}
         checked={checking}
@@ -228,41 +245,58 @@ export function TaskRow({
         <button
           type="button"
           className="task-title-btn"
+          data-task-trigger={t.id}
           onClick={() => inspect(t)}
         >
           <strong>{t.title}</strong>
         </button>
-        {t.nextStep && <p>{t.nextStep}</p>}
-        {t.resumeNote && !t.interruptedAt && <p className="nx-muted">{t.resumeNote}</p>}
-        <div className="tools meta">
-          {t.isFocus && (
-            <span className="pill" data-tone="good">
-              Focus
-            </span>
-          )}
-          {t.projectSlug && (
-            <a className="chip" href={t.projectSlug === 'homelab' ? '#homelab' : '#projects/' + t.projectSlug}>
-              /{t.projectSlug}
-            </a>
-          )}
-          {t.plannedEarlier && (
-            <span className="pill" data-tone="warn">
-              Planned earlier
-            </span>
-          )}
-          {t.plannedDate && t.plannedDate > today && <small>Planned {formatShortYmd(t.plannedDate)}</small>}
-          {due && (
-            <span className="pill" data-tone={dueBadgeTone(due, today) === 'rose' ? 'bad' : 'warn'}>
-              Due {formatShortYmd(due)}
-            </span>
-          )}
-          {t.sourceUrl && /^https?:\/\//i.test(t.sourceUrl) && (
-            <a className="nx-link" href={t.sourceUrl} target="_blank" rel="noreferrer">
-              Source
-              <ExternalLink />
-            </a>
-          )}
-        </div>
+        {featured ? (
+          <p className="task-cue">
+            {cue ? (
+              <>
+                <strong>{t.resumeNote ? 'Resume note' : 'Next step'}</strong>{' '}
+                <span>{cue}</span>
+              </>
+            ) : 'No next step set'}
+          </p>
+        ) : (
+          <>
+            {t.nextStep && <p>{t.nextStep}</p>}
+            {t.resumeNote && !t.interruptedAt && <p className="nx-muted">{t.resumeNote}</p>}
+          </>
+        )}
+        {featured && t.interruptedAt && <TaskResumeActions taskId={t.id} />}
+        {!featured && (
+          <div className="tools meta">
+            {t.isFocus && (
+              <span className="pill" data-tone="good">
+                Focus
+              </span>
+            )}
+            {t.projectSlug && (
+              <a className="chip" href={t.projectSlug === 'homelab' ? '#homelab' : '#projects/' + t.projectSlug}>
+                /{t.projectSlug}
+              </a>
+            )}
+            {t.plannedEarlier && (
+              <span className="pill" data-tone="warn">
+                Planned earlier
+              </span>
+            )}
+            {t.plannedDate && t.plannedDate > today && <small>Planned {formatShortYmd(t.plannedDate)}</small>}
+            {due && (
+              <span className="pill" data-tone={dueBadgeTone(due, today) === 'rose' ? 'bad' : 'warn'}>
+                Due {formatShortYmd(due)}
+              </span>
+            )}
+            {t.sourceUrl && /^https?:\/\//i.test(t.sourceUrl) && (
+              <a className="nx-link" href={t.sourceUrl} target="_blank" rel="noreferrer">
+                Source
+                <ExternalLink />
+              </a>
+            )}
+          </div>
+        )}
         <Accordion title={'Subtasks · ' + t.subtasks.filter((s) => s.completedAt).length + '/' + t.subtasks.length}>
           {t.subtasks.map((s) => (
             <div className="tools" key={s.id}>
@@ -296,37 +330,39 @@ export function TaskRow({
           </button>
         )}
       </div>
-      <div className="tools task-actions">
-        <button
-          type="button"
-          className="nx-link pause"
-          aria-label={'Pause ' + t.title}
-          aria-expanded={pausing}
-          disabled={saving}
-          onClick={() => setPausing(!pausing)}
-        >
-          <Pause />
-          Pause
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={'Inspect ' + t.title}
-          title="Inspect"
-          onClick={() => inspect(t)}
-        >
-          <Maximize2 />
-        </button>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={'Edit ' + t.title}
-          title="Edit"
-          onClick={() => edit({ task: t })}
-        >
-          <Edit3 />
-        </button>
-      </div>
+      {!featured && (
+        <div className="tools task-actions">
+          <button
+            type="button"
+            className="nx-link pause"
+            aria-label={'Pause ' + t.title}
+            aria-expanded={pausing}
+            disabled={saving}
+            onClick={() => setPausing(!pausing)}
+          >
+            <Pause />
+            Pause
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={'Inspect ' + t.title}
+            title="Inspect"
+            onClick={() => inspect(t)}
+          >
+            <Maximize2 />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={'Edit ' + t.title}
+            title="Edit"
+            onClick={() => edit({ task: t })}
+          >
+            <Edit3 />
+          </button>
+        </div>
+      )}
       {pausing && (
         <form
           className="tools pause-note"
@@ -358,7 +394,25 @@ export function TaskRow({
           </button>
         </form>
       )}
-    </motion.article>
+    </>
+  );
+
+  if (sharedId) {
+    return (
+      <motion.article
+        key={sharedId}
+        layoutId={sharedId}
+        className={rowClass}
+        transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 400, damping: 34 }}
+      >
+        {inner}
+      </motion.article>
+    );
+  }
+  return (
+    <article key="static" className={rowClass}>
+      {inner}
+    </article>
   );
 }
 

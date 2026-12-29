@@ -5,7 +5,7 @@ Before any UI edit, follow the [shared Nexus pipeline](myvault/01-Agent-Pipeline
 ## Visual & Theme Contract
 - **Locked Linear Dark Mode Only** (`data-palette="linear" data-mode="dark"`, `color-scheme: dark`):
   - Canvas `#08090a`, chrome `#0c0d0f`, card `#111215`, secondary `#16181c`, chip `#1e2026`, hover `#191b20`.
-  - Borders `rgba(255,255,255,0.08)` and controls `rgba(255,255,255,0.22)` (>=3:1 contrast).
+  - Borders `rgba(255,255,255,0.08)` and controls `rgba(255,255,255,0.38)` (>=3:1 contrast).
   - Text bright `#f5f5f7`, body `#c8cbd0`, muted `#8a8f98`, primary `#f4f4f6` on `#090a0c`.
   - Status dots: emerald `#46e396`, amber `#f5b955`, rose `#ff7b88`, private `#9dbdfb`.
   - Radii strictly on scale: `6 / 8 / 12 / 16 px` (`50%` for circular LED dots). Zero Light, Classic, or Neon switchers.
@@ -16,7 +16,9 @@ Before any UI edit, follow the [shared Nexus pipeline](myvault/01-Agent-Pipeline
 - **Spring OS Dock:** Desktop bottom-center cursor-proximity magnifying dock (`useMotionValue` + `useTransform` + `useSpring`) with floating tooltips and active phosphor LED pip (`layoutId="os-dock-pip"`). Mobile (`<=768px`) switches to a full-width 64px safe-area dock (`Today`, `Projects`, `Home Lab`, `Calendar`, `More` sheet with `Vault`, `Research`, `Ask OS`, `Settings`).
 
 ## Reference-Driven Modules & Privacy
-- **Today (`01 // TODAY`):** Native WebGL2 Bayer 4×4 dither backdrop (`IndustrialShaderBackdrop`, 0% idle RAF, static dot fallback under reduced motion), monospace KPI strip, Linear quick capture, Matrix/Chart velocity toggle (`InteractiveVelocityChart`), `<SegmentedLedMeter />` 16-segment LED bars, shared-element morphing task cards (`TaskInspectorOverlay`), Schedule card, and 3D tilt `/project` bento grid. Focus timer stays in the compact top-bar morphing pill.
-- **Home Lab (`03 // HOME LAB`):** Live `/api/health` RTT probe + keyboard-scrubbable sparkline, 4 real `<SegmentedLedMeter />` modules (AI Budget Ledger, CamTech ICS, Vault Notes, `/homelab` Subtasks), LAN Web Clip console, and `/homelab` task queue.
-- **Vault (`06 // VAULT`):** Two-way Markdown studio; private notes clear from state and DOM whenever leaving the Vault slide.
-- **Accessibility & Motion:** Root `<MotionConfig reducedMotion="user">`, 44px touch targets (compact 13–14px activity cells paired with 44×44px day-steppers), zero fabricated metrics, and MIT attribution matrix in Research (`05 // RESEARCH`).
+- **Today (`01 // TODAY`).** Lead with the chosen focus task or resume action, the current or next commitment, and quick capture. Place the queue and agenda before activity and project summaries.
+- **Focus timer.** The top-bar pill and Today share the server snapshot. Advance running time using monotonic `performance.now()` from the request midpoint. Paused values stay fixed.
+- **Home Lab (`03 // HOME LAB`).** Show browser-to-Nexus API round-trip time for `/api/health` with a keyboard-scrubbable sparkline. Show CamTech ICS as Disabled, Empty, Loaded, or Error, with entry counts for Empty and Loaded. Use meters for real totals or limits. LAN access requires explicit opt-in on a trusted network because reachable clients can read and change workspace data.
+- **Vault (`06 // VAULT`).** Confirm before discarding unsaved private edits, clear private note content from state and DOM off-slide, and redact private filenames in save notifications. Commit only allowlisted public vault docs.
+- **Accessibility and motion.** Use root `<MotionConfig reducedMotion="user">` and respect reduced motion in CSS, custom effects, and navigation. Keep a static dither fallback and pair compact activity cells with 44×44px day-steppers.
+- **Research (`05 // RESEARCH`).** Credit Motion and Embla as MIT dependencies, design inspiration as Reference, and transitions.dev as the bundled skill. Keep nine sources in the matrix.

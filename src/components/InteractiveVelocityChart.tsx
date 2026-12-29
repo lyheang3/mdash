@@ -68,11 +68,15 @@ export function InteractiveVelocityChart({
 
   const activePoint = plot.points[activeIndex] ?? plot.points[plot.points.length - 1];
 
-  function selectByClientX(clientX: number) {
+  function selectByClientX(clientX: number, clientY = 0) {
     const svg = svgRef.current;
     if (!svg || !grid.length) return;
+    const ctm = svg.getScreenCTM?.();
     const rect = svg.getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    const svgX = ctm
+      ? new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse()).x
+      : ((clientX - rect.left) / Math.max(1, rect.width)) * VIEW_W;
+    const ratio = Math.max(0, Math.min(1, (svgX - PAD_X) / Math.max(1, VIEW_W - PAD_X * 2)));
     const idx = Math.round(ratio * (grid.length - 1));
     if (grid[idx]) onSelectYmd(grid[idx].ymd);
   }
@@ -123,10 +127,10 @@ export function InteractiveVelocityChart({
         onPointerDown={(e) => {
           setDragging(true);
           e.currentTarget.setPointerCapture?.(e.pointerId);
-          selectByClientX(e.clientX);
+          selectByClientX(e.clientX, e.clientY);
         }}
         onPointerMove={(e) => {
-          if (dragging || e.pointerType !== 'touch') selectByClientX(e.clientX);
+          if (dragging || e.pointerType !== 'touch') selectByClientX(e.clientX, e.clientY);
         }}
         onPointerUp={() => setDragging(false)}
         onPointerCancel={() => setDragging(false)}

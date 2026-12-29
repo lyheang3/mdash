@@ -222,11 +222,13 @@ export interface DashboardResponse {
   decisionBracket: DecisionBracket | null;
   plannedEarlierTasks: Task[];
   vaultFiles: VaultFileSummary[];
+  vaultStats: { total: number; normal: number; private: number };
   habits: HabitItem[];
   todayReflection: string;
   nowPhnomPenh: string;
   todayDate: string; // YYYY-MM-DD in Asia/Phnom_Penh
   timezone: 'Asia/Phnom_Penh';
+  calendarStatus: 'disabled' | 'empty' | 'loaded' | 'error';
   nextCommitment: CalendarEvent | null;
   todayEvents: CalendarEvent[];
   upcomingEvents: CalendarEvent[];
@@ -281,6 +283,8 @@ export interface ActivityDayCell {
 export interface FocusTimerState {
   running: boolean;
   elapsedSeconds: number;
+  baseElapsedSeconds?: number;
+  runningElapsedMs?: number;
   startedAt: string | null;
 }
 

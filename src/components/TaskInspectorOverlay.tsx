@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Edit3, ExternalLink, Pause, Play, Target, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api';
@@ -18,6 +18,8 @@ export function TaskInspectorOverlay({
 }) {
   const { data, mutate, edit, complete } = useWorkspace();
   const reduced = useReducedMotion();
+  const dialogRef = useRef<HTMLElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
   const today = data.todayDate;
 
   const [title, setTitle] = useState(task.title);
@@ -34,10 +36,47 @@ export function TaskInspectorOverlay({
   }, [task.id, task.title, task.nextStep, task.deadlineDate, task.resumeNote]);
 
   useEffect(() => {
+    const raw = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const validOpener = raw && raw !== document.body && raw !== document.documentElement ? raw : null;
+    const returnTaskId = task.id;
+    closeBtnRef.current?.focus();
+    return () => {
+      if (validOpener?.isConnected) {
+        validOpener.focus();
+      } else {
+        const selector = `[data-task-trigger="${CSS.escape(returnTaskId)}"]`;
+        const find = () =>
+          document.querySelector<HTMLButtonElement>(`.embla__slide[data-active="true"] ${selector}`) ??
+          document.querySelector<HTMLButtonElement>(selector);
+        const el = find();
+        if (el) el.focus();
+        else requestAnimationFrame(() => find()?.focus());
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !busy) {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogRef.current) return;
+      const focusables = Array.from(
+        dialogRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && (!dialogRef.current.contains(document.activeElement) || document.activeElement === first)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (!dialogRef.current.contains(document.activeElement) || document.activeElement === last)) {
+        e.preventDefault();
+        first.focus();
       }
     };
     window.addEventListener('keydown', onKey);
@@ -101,6 +140,7 @@ export function TaskInspectorOverlay({
       }}
     >
       <motion.section
+        ref={dialogRef}
         layoutId={'task-card-' + task.id}
         className="os-inspector panel reticle-panel stack"
         role="dialog"
@@ -154,6 +194,7 @@ export function TaskInspectorOverlay({
               <Edit3 />
             </button>
             <button
+              ref={closeBtnRef}
               type="button"
               className="icon-btn"
               aria-label="Close task inspector"

@@ -66,7 +66,7 @@ export const api = {
   createCalendarEvent: (input: Omit<CalendarEvent, 'id' | 'source'>) =>
     requestJson<CalendarEvent>('/calendar/events', 'POST', input),
   deleteCalendarEvent: (id: string) => requestJson<{ ok: true }>(`/calendar/events/${encodeURIComponent(id)}`, 'DELETE'),
-  saveFocusTimer: (input: Pick<FocusTimerState, 'running' | 'elapsedSeconds'>) =>
+  saveFocusTimer: (input: Pick<FocusTimerState, 'running' | 'elapsedSeconds'> & { pause?: boolean }) =>
     requestJson<FocusTimerState>('/focus-timer', 'PUT', input),
   previewClassroom: (rawText: string) => requestJson<ClassroomPreview>('/classroom/preview', 'POST', { rawText }),
   ingestClassroom: (input: { rawText: string; createTask?: boolean; subtasks?: string[]; dueDate?: string | null }) =>

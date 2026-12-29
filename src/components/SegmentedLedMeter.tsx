@@ -34,7 +34,7 @@ export function SegmentedLedMeter({
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={max}
-        aria-valuenow={Math.round(clamped)}
+        aria-valuenow={Number(clamped.toFixed(4))}
         aria-valuetext={`${label}: ${displayReadout}`}
         style={{ gridTemplateColumns: `repeat(${segments}, minmax(0, 1fr))` }}
       >

@@ -38,7 +38,8 @@ void main() {
   float dotMask = step(cell.x, 1.5) * step(cell.y, 1.5);
 
   float dist = length(px - u_pointer);
-  float ring = exp(-pow((dist - u_age * 170.0) / 86.0, 2.0)) * u_strength;
+  float d = (dist - u_age * 170.0) / 86.0;
+  float ring = exp(-(d * d)) * u_strength;
   float glow = exp(-dist / 210.0) * u_strength * 0.65;
 
   float field = 0.06 + (ring * 0.42 + glow * 0.24);
@@ -67,18 +68,24 @@ function compileShader(gl: WebGL2RenderingContext, type: number, source: string)
 
 export function IndustrialShaderBackdrop() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [fallback, setFallback] = useState(false);
+  const [reducedPref, setReducedPref] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const [webglFailed, setWebglFailed] = useState(false);
 
   useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onMotionChange = () => setReducedPref(reduced.matches);
+    onMotionChange();
+    reduced.addEventListener('change', onMotionChange);
+    return () => reduced.removeEventListener('change', onMotionChange);
+  }, []);
+
+  useEffect(() => {
+    if (reducedPref || webglFailed) return;
     const canvas = canvasRef.current;
     const host = canvas?.parentElement;
     if (!canvas || !host) return;
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduced.matches) {
-      setFallback(true);
-      return;
-    }
 
     const gl = canvas.getContext('webgl2', {
       alpha: false,
@@ -88,7 +95,7 @@ export function IndustrialShaderBackdrop() {
       powerPreference: 'low-power',
     });
     if (!gl) {
-      setFallback(true);
+      setWebglFailed(true);
       return;
     }
 
@@ -97,7 +104,7 @@ export function IndustrialShaderBackdrop() {
     if (!vs || !fs) {
       if (vs) gl.deleteShader(vs);
       if (fs) gl.deleteShader(fs);
-      setFallback(true);
+      setWebglFailed(true);
       return;
     }
 
@@ -105,7 +112,7 @@ export function IndustrialShaderBackdrop() {
     if (!program) {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
-      setFallback(true);
+      setWebglFailed(true);
       return;
     }
     gl.attachShader(program, vs);
@@ -116,7 +123,7 @@ export function IndustrialShaderBackdrop() {
 
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       gl.deleteProgram(program);
-      setFallback(true);
+      setWebglFailed(true);
       return;
     }
 
@@ -139,8 +146,8 @@ export function IndustrialShaderBackdrop() {
 
     const draw = (now: number) => {
       raf = 0;
-      const age = Math.max(0, (now - lastMove) / 760);
-      const strength = reduced.matches ? 0 : Math.max(0, 1 - age);
+      const age = Number.isFinite(lastMove) ? Math.min(10, Math.max(0, (now - lastMove) / 760)) : 10;
+      const strength = Math.max(0, 1 - age);
 
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(program);
@@ -168,15 +175,11 @@ export function IndustrialShaderBackdrop() {
       height = Math.max(1, host.clientHeight);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
-      if (reduced.matches) {
-        setFallback(true);
-        return;
-      }
       draw(performance.now());
     };
 
     const onPointerMove = (event: PointerEvent) => {
-      if (reduced.matches || event.pointerType === 'touch') return;
+      if (event.pointerType === 'touch') return;
       const rect = host.getBoundingClientRect();
       pointerX = event.clientX - rect.left;
       pointerY = event.clientY - rect.top;
@@ -184,34 +187,21 @@ export function IndustrialShaderBackdrop() {
       if (!raf) raf = requestAnimationFrame(draw);
     };
 
-    const onMotionChange = () => {
-      if (reduced.matches) {
-        cancelAnimationFrame(raf);
-        raf = 0;
-        setFallback(true);
-      } else {
-        setFallback(false);
-        syncSize();
-      }
-    };
-
     const resizeObserver = new ResizeObserver(syncSize);
     resizeObserver.observe(host);
-    reduced.addEventListener('change', onMotionChange);
     host.addEventListener('pointermove', onPointerMove, { passive: true });
     syncSize();
 
     return () => {
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
-      reduced.removeEventListener('change', onMotionChange);
       host.removeEventListener('pointermove', onPointerMove);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     };
-  }, []);
+  }, [reducedPref, webglFailed]);
 
-  if (fallback) {
+  if (reducedPref || webglFailed) {
     return <div aria-hidden="true" className="industrial-backdrop industrial-dots-fallback" />;
   }
 

@@ -23,6 +23,8 @@ const unescapeText = (s: string) => s.replace(/\\([nN,;\\])/g, (_, c) => (/n/i.t
 function* eventBlocks(icsText: string) {
   const lines = icsText.trim().replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
   const wrapper = lines.some((line) => /^BEGIN:VCALENDAR\s*$/i.test(line)) ? 'VCALENDAR' : undefined;
+  if (!wrapper && lines[0] && !lines.some((line) => /^BEGIN:VEVENT\s*$/i.test(line)))
+    throw new RangeError('Invalid calendar file');
   const stack: string[] = [];
   let event: string[] = [];
   for (const line of lines) {

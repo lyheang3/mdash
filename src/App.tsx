@@ -40,7 +40,7 @@ function NexusApp() {
   const [inspectedId, setInspectedId] = useState<string | null>(null);
 
   const [data, setData] = useState<DashboardResponse | null>(null);
-  const [timerSnapshotAt, setTimerSnapshotAt] = useState(() => Date.now());
+  const [timerSnapshotAt, setTimerSnapshotAt] = useState(() => performance.now());
   const [offline, setOffline] = useState(!navigator.onLine);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -50,34 +50,50 @@ function NexusApp() {
   const [editor, edit] = useState<Editor | null>(null);
   const [event, setEvent] = useState('');
   const [path, setPath] = useState<{ path?: string } | null>(null);
-  const [revision, setRevision] = useState(0);
 
   const request = useRef(0);
   const syncingHash = useRef(false);
+  const projectViewRef = useRef(projectView);
+  projectViewRef.current = projectView;
+  const activeIndexRef = useRef(activeIndex);
+  activeIndexRef.current = activeIndex;
+  const vaultLeaveGuardRef = useRef(false);
+  const handleVaultGuardChange = useCallback((shouldConfirm: boolean) => {
+    vaultLeaveGuardRef.current = shouldConfirm;
+  }, []);
 
-  const [emblaRef, emblaApi] = useEmblaCarousel({
-    axis: 'x',
-    loop: false,
-    align: 'start',
-    containScroll: 'trimSnaps',
-    duration: reducedMotion ? 0 : 22,
-    startIndex: activeIndex,
-    watchDrag: (_api, evt) => {
-      const target = evt.target as HTMLElement | null;
-      return !target?.closest(
-        'input, textarea, button, select, a, label, [role="slider"], .activity-scroll, .table-scroll, [data-prevent-drag]',
-      );
-    },
-  });
+  const [initialSlideIndex, setInitialSlideIndex] = useState(activeIndex);
+  const watchDrag = useCallback((_api: unknown, evt: MouseEvent | TouchEvent) => {
+    if (activeIndexRef.current === 5 && vaultLeaveGuardRef.current) return false;
+    const target = evt.target as HTMLElement | null;
+    return !target?.closest(
+      'input, textarea, button, select, a, label, [role="slider"], .activity-scroll, .table-scroll, [data-prevent-drag]',
+    );
+  }, []);
+  const emblaOptions = useMemo(
+    () => ({
+      axis: 'x' as const,
+      loop: false,
+      align: 'start' as const,
+      containScroll: 'trimSnaps' as const,
+      duration: reducedMotion ? 0 : 22,
+      startIndex: initialSlideIndex,
+      watchDrag,
+    }),
+    [reducedMotion, initialSlideIndex, watchDrag],
+  );
+  const [emblaRef, emblaApi] = useEmblaCarousel(emblaOptions);
 
   const refresh = useCallback(async () => {
     const id = ++request.current;
     setLoading(true);
+    const reqPerf = performance.now();
     try {
       const next = await api.getDashboard();
+      const resPerf = performance.now();
       if (request.current !== id) return;
       setData(next);
-      setTimerSnapshotAt(Date.now());
+      setTimerSnapshotAt((reqPerf + resPerf) / 2);
       setLoadError('');
     } catch (e) {
       if (request.current === id) setLoadError(e instanceof Error ? e.message : 'Dashboard unavailable');
@@ -89,19 +105,27 @@ function NexusApp() {
   const selectWorkspace = useCallback(
     (index: number, explicitHash?: string) => {
       const clamped = Math.max(0, Math.min(WORKSPACES.length - 1, index));
+      if (activeIndexRef.current === 5 && clamped !== 5 && vaultLeaveGuardRef.current) {
+        if (!window.confirm('Discard unsaved private note edits?')) return;
+        vaultLeaveGuardRef.current = false;
+      }
       const targetHash = explicitHash ?? WORKSPACES[clamped].hash.slice(1);
+      setInspectedId(null);
+      setFocusOpen(false);
       setSettingsOpen(false);
       setMoreOpen(false);
+      activeIndexRef.current = clamped;
       setActiveIndex(clamped);
       setView(targetHash);
       if (targetHash.startsWith('projects') || targetHash === 'study' || targetHash === 'wins') {
+        projectViewRef.current = targetHash;
         setProjectView(targetHash);
       }
-      emblaApi?.scrollTo(clamped, !!reducedMotion);
       if (location.hash.slice(1) !== targetHash) {
         syncingHash.current = true;
         location.hash = targetHash;
       }
+      emblaApi?.scrollTo(clamped, !!reducedMotion);
     },
     [emblaApi, reducedMotion],
   );
@@ -111,11 +135,12 @@ function NexusApp() {
     if (!emblaApi) return;
     const onSelect = () => {
       const idx = emblaApi.selectedScrollSnap();
+      activeIndexRef.current = idx;
       setActiveIndex(idx);
-      const targetHash = idx === 1 ? projectView : WORKSPACES[idx].hash.slice(1);
+      const targetHash = idx === 1 ? projectViewRef.current : WORKSPACES[idx].hash.slice(1);
       setView(targetHash);
       if (location.hash.slice(1) !== targetHash) {
-        window.history.replaceState(null, '', '#' + targetHash);
+        window.history.pushState(null, '', '#' + targetHash);
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
@@ -123,7 +148,7 @@ function NexusApp() {
     return () => {
       emblaApi.off('select', onSelect);
     };
-  }, [emblaApi, projectView]);
+  }, [emblaApi]);
 
   // Keep Embla positioned if activeIndex changes from hash/button
   useEffect(() => {
@@ -145,15 +170,31 @@ function NexusApp() {
         setSettingsOpen(true);
         return;
       }
-      setSettingsOpen(false);
       const nextIndex = workspaceIndexFor(next);
+      if (activeIndexRef.current === 5 && nextIndex !== 5 && vaultLeaveGuardRef.current) {
+        if (!window.confirm('Discard unsaved private note edits?')) {
+          window.history.replaceState(null, '', '#vault');
+          return;
+        }
+        vaultLeaveGuardRef.current = false;
+      }
+      setInspectedId(null);
+      setFocusOpen(false);
+      setSettingsOpen(false);
       if (next.startsWith('projects') || next === 'study' || next === 'wins') {
+        projectViewRef.current = next;
         setProjectView(next);
       }
+      activeIndexRef.current = nextIndex;
       setActiveIndex(nextIndex);
       emblaApi?.scrollTo(nextIndex, !!reducedMotion);
     };
 
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [emblaApi, reducedMotion]);
+
+  useEffect(() => {
     const visible = () => {
       if (document.visibilityState === 'visible') void refresh();
     };
@@ -162,19 +203,17 @@ function NexusApp() {
       if (navigator.onLine) visible();
     };
     void refresh();
-    window.addEventListener('hashchange', onHashChange);
     window.addEventListener('online', network);
     window.addEventListener('offline', network);
     document.addEventListener('visibilitychange', visible);
     const timer = setInterval(visible, 60000);
     return () => {
       clearInterval(timer);
-      window.removeEventListener('hashchange', onHashChange);
       window.removeEventListener('online', network);
       window.removeEventListener('offline', network);
       document.removeEventListener('visibilitychange', visible);
     };
-  }, [refresh, emblaApi, reducedMotion]);
+  }, [refresh]);
 
   const loaded = !!data;
 
@@ -202,7 +241,8 @@ function NexusApp() {
     const key = (e: KeyboardEvent) => {
       if (!loaded || e.isComposing || e.repeat) return;
       const inInput = !!(e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]');
-      const modalOpen = !!document.querySelector('dialog[open]') || !!inspectedId || focusOpen || settingsOpen;
+      const modalOpen =
+        !!document.querySelector('dialog[open]') || !!inspectedId || focusOpen || settingsOpen || !!editor || !!event || moreOpen;
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -210,10 +250,17 @@ function NexusApp() {
         return;
       }
 
-      if (e.altKey && !e.metaKey && !e.ctrlKey && !inInput && e.key >= '1' && e.key <= '6') {
-        e.preventDefault();
-        selectWorkspace(Number(e.key) - 1);
-        return;
+      if (!agent && !modalOpen && e.altKey && !e.metaKey && !e.ctrlKey && !inInput) {
+        const digit = /^[1-6]$/.test(e.key)
+          ? Number(e.key)
+          : /^Digit[1-6]$/.test(e.code)
+            ? Number(e.code.slice(5))
+            : 0;
+        if (digit >= 1 && digit <= 6) {
+          e.preventDefault();
+          selectWorkspace(digit - 1);
+          return;
+        }
       }
 
       if (!agent && !modalOpen && e.key === '/' && !e.metaKey && !e.altKey && !e.ctrlKey && !inInput) {
@@ -223,7 +270,7 @@ function NexusApp() {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [loaded, agent, inspectedId, focusOpen, settingsOpen, selectWorkspace, add]);
+  }, [loaded, agent, inspectedId, focusOpen, settingsOpen, editor, event, moreOpen, selectWorkspace, add]);
 
   const notify = (message: string) => setToast({ message });
 
@@ -263,11 +310,15 @@ function NexusApp() {
   }
 
   function reset() {
+    if (vaultLeaveGuardRef.current && !window.confirm('Discard unsaved private note edits?')) return;
     void mutate(async () => {
       await api.resetWorkspace();
-      setRevision((n) => n + 1);
-      setInspectedId(null);
-      setSettingsOpen(false);
+      // Discard the snapshot and any pending reads even if the next dashboard request fails.
+      ++request.current;
+      setData(null);
+      vaultLeaveGuardRef.current = false;
+      setInitialSlideIndex(0);
+      setPath(null);
       selectWorkspace(0, 'home');
     }, 'App data cleared. Vault files preserved.');
   }
@@ -321,6 +372,7 @@ function NexusApp() {
       }}
       onNotify={notify}
       onError={setError}
+      onGuardLeaveChange={handleVaultGuardChange}
     />,
   ];
 
@@ -348,7 +400,7 @@ function NexusApp() {
 
         {workspaceValue && (
           <Workspace.Provider value={workspaceValue}>
-            <div id="workspace-stage" className="embla" ref={emblaRef} key={revision}>
+            <div id="workspace-stage" className="embla" ref={emblaRef}>
               <div className="embla__container">
                 {WORKSPACES.map((ws, idx) => {
                   const isActive = activeIndex === idx;
@@ -421,7 +473,7 @@ function NexusApp() {
               )}
             </Presence>
 
-            <AgentDrawer key={revision} open={agent} onCloseAgent={() => setAgent(false)} />
+            <AgentDrawer open={agent} onCloseAgent={() => setAgent(false)} />
 
             <Presence>
               {editor && data && (

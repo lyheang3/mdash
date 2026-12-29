@@ -42,6 +42,26 @@ jobs:
       - name: Production build
         run: bun run build
 
+      - name: Smoke-test standalone production archive
+        run: |
+          TMP_SMOKE="$(mktemp -d)"
+          trap 'rm -rf "$TMP_SMOKE"' EXIT
+          tar -czf "$TMP_SMOKE/nexus-os-production-dist.tar.gz" \
+            dist \
+            server \
+            src/lib/categories.ts \
+            src/types/domain.ts \
+            package.json \
+            bun.lock \
+            data/decision-bracket.json \
+            data/camtech-2026-2027.ics \
+            data/seed-context.json
+          mkdir -p "$TMP_SMOKE/unpack"
+          tar -xzf "$TMP_SMOKE/nexus-os-production-dist.tar.gz" -C "$TMP_SMOKE/unpack"
+          ln -s "$PWD/node_modules" "$TMP_SMOKE/unpack/node_modules"
+          cd "$TMP_SMOKE/unpack"
+          bun -e "const { createApp } = await import('./server/index.ts'); const app = createApp({ dbPath: './smoke.sqlite', vaultDir: './myvault' }); const h = await app.fetch(new Request('http://127.0.0.1/api/health')); const d = await app.fetch(new Request('http://127.0.0.1/api/dashboard')); if (!h.ok || !d.ok) process.exit(1); app.close();"
+
   e2e-playwright:
     name: Playwright E2E (Chromium)
     runs-on: ubuntu-latest
