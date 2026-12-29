@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useRef, type ComponentType } from 'react';
 import {
-  AnimatePresence,
   motion,
   useMotionValue,
   useReducedMotion,
@@ -21,6 +20,8 @@ import {
   Settings,
   X,
 } from 'lucide-react';
+import { dockProximitySpring, shellSpring } from '../lib/motion';
+import { Modal } from './Modal';
 
 export interface WorkspaceSpec {
   id: 'home' | 'projects' | 'homelab' | 'planner' | 'research' | 'vault';
@@ -60,64 +61,45 @@ function DesktopDockItem({
   icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean }>;
   onClick: () => void;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
+  const slotRef = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
-  const [hovered, setHovered] = useState(false);
-
-  const distance = useTransform(mouseX, (val) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    return val - bounds.x - bounds.width / 2;
+  const distance = useTransform(mouseX, (x) => {
+    const slot = slotRef.current;
+    return slot ? x - slot.offsetLeft - slot.offsetWidth / 2 : Infinity;
   });
-
-  const sizeSync = useTransform(distance, [-140, 0, 140], [42, 58, 42]);
-  const size = useSpring(sizeSync, { mass: 0.1, stiffness: 170, damping: 14 });
+  const targetScale = useTransform(distance, [-120, 0, 120], [1, 1.3, 1]);
+  const scale = useSpring(targetScale, dockProximitySpring);
 
   return (
-    <div className="os-dock-slot">
-      <AnimatePresence>
-        {hovered && (
-          <motion.span
-            className="os-dock-tooltip font-mono"
-            role="tooltip"
-            initial={reduced ? { opacity: 1 } : { opacity: 0, y: 6, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.96 }}
-            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 460, damping: 32 }}
-          >
-            {label}
-            {shortcut && <kbd>{shortcut}</kbd>}
-          </motion.span>
-        )}
-      </AnimatePresence>
-
-      <motion.button
-        ref={ref}
+    <div className="os-dock-slot" ref={slotRef}>
+      <button
         type="button"
         className="os-dock-btn"
         aria-label={label}
         aria-current={active ? 'page' : undefined}
         disabled={disabled}
-        style={reduced ? undefined : { width: size, height: size }}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
         onClick={onClick}
       >
-        <Icon size={19} aria-hidden />
+        <motion.span className="os-dock-face" style={reduced ? undefined : { scale }}>
+          <Icon size={19} aria-hidden />
+        </motion.span>
         {badge !== undefined && badge > 0 && (
           <span className="os-dock-badge font-mono" aria-label={`${badge} open`}>
             {badge > 99 ? '99+' : badge}
           </span>
         )}
-      </motion.button>
+      </button>
+      <span className="os-dock-tooltip font-mono" role="tooltip">
+        {label}
+        {shortcut && <kbd>{shortcut}</kbd>}
+      </span>
 
       <div className="os-dock-pip-track" aria-hidden="true">
         {active && (
           <motion.span
             layoutId="os-dock-pip"
             className="os-dock-pip"
-            transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+            transition={reduced ? { duration: 0 } : shellSpring}
           />
         )}
       </div>
@@ -147,16 +129,36 @@ export function OsDock({
   onToggleMore: (open: boolean) => void;
 }) {
   const mouseX = useMotionValue(Infinity);
+  const reduced = useReducedMotion();
   const mobilePrimary = WORKSPACES.slice(0, 4);
   const moreActive = activeIndex >= 4 || moreOpen;
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const mobile = window.matchMedia('(max-width: 768px)');
+    function closeOnDesktop() {
+      if (mobile.matches) return;
+      onToggleMore(false);
+      requestAnimationFrame(() => {
+        document.querySelector<HTMLButtonElement>('.os-tab[aria-selected="true"]')?.focus({ preventScroll: true });
+      });
+    }
+    closeOnDesktop();
+    mobile.addEventListener('change', closeOnDesktop);
+    return () => mobile.removeEventListener('change', closeOnDesktop);
+  }, [moreOpen, onToggleMore]);
 
   return (
     <>
       <nav
         className="os-dock-desktop"
         aria-label="Workspace dock"
-        onMouseMove={(e) => mouseX.set(e.clientX)}
-        onMouseLeave={() => mouseX.set(Infinity)}
+        onPointerMove={(e) => {
+          if (reduced || e.pointerType !== 'mouse') return;
+          const dock = e.currentTarget;
+          mouseX.set(e.clientX - dock.getBoundingClientRect().left - dock.clientLeft);
+        }}
+        onPointerLeave={() => mouseX.set(Infinity)}
       >
         {WORKSPACES.map((ws) => (
           <DesktopDockItem
@@ -214,35 +216,38 @@ export function OsDock({
           className="os-mobile-btn"
           data-more-trigger="true"
           aria-expanded={moreOpen}
+          aria-haspopup="dialog"
+          aria-controls={moreOpen ? 'os-more-sheet' : undefined}
           aria-current={moreActive ? 'page' : undefined}
-          onClick={() => onToggleMore(!moreOpen)}
+          onClick={(event) => {
+            event.currentTarget.focus({ preventScroll: true });
+            onToggleMore(true);
+          }}
         >
           <Ellipsis size={20} aria-hidden />
           <span>More</span>
         </button>
       </nav>
 
-      <AnimatePresence>
-        {moreOpen && (
-          <MobileMoreSheet
-            activeIndex={activeIndex}
-            disabled={disabled}
-            onClose={() => onToggleMore(false)}
-            onSelectWorkspace={(idx) => {
-              onToggleMore(false);
-              onSelectWorkspace(idx);
-            }}
-            onOpenAsk={() => {
-              onToggleMore(false);
-              onOpenAsk();
-            }}
-            onOpenSettings={() => {
-              onToggleMore(false);
-              onOpenSettings();
-            }}
-          />
-        )}
-      </AnimatePresence>
+      {moreOpen && (
+        <MobileMoreSheet
+          activeIndex={activeIndex}
+          disabled={disabled}
+          onClose={() => onToggleMore(false)}
+          onSelectWorkspace={(idx) => {
+            onToggleMore(false);
+            onSelectWorkspace(idx);
+          }}
+          onOpenAsk={() => {
+            onToggleMore(false);
+            onOpenAsk();
+          }}
+          onOpenSettings={() => {
+            onToggleMore(false);
+            onOpenSettings();
+          }}
+        />
+      )}
     </>
   );
 }
@@ -262,50 +267,29 @@ function MobileMoreSheet({
   onOpenAsk: () => void;
   onOpenSettings: () => void;
 }) {
-  const reduced = useReducedMotion();
-  const closeRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    const raw = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const validOpener = raw && raw !== document.body && raw !== document.documentElement ? raw : null;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      if (validOpener?.isConnected) validOpener.focus();
-      else document.querySelector<HTMLButtonElement>('[data-more-trigger="true"]')?.focus();
-    };
-  }, [onClose]);
-
   return (
-    <motion.div
-      className="os-sheet-backdrop"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={reduced ? { duration: 0 } : { duration: 0.16 }}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <Modal
+      id="os-more-sheet"
+      className="os-more-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="More destinations"
+      onClose={onClose}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key !== 'Tab') return;
+        const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>('button:enabled');
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (document.activeElement !== (event.shiftKey ? first : last)) return;
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
       }}
     >
-      <motion.section
-        className="os-more-sheet panel"
-        role="dialog"
-        aria-label="More destinations"
-        initial={reduced ? { opacity: 1 } : { opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
-        transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
-      >
+      <div className="os-more-sheet-inner">
         <header className="nx-head">
           <h2 className="font-mono">MORE // DESTINATIONS</h2>
-          <button ref={closeRef} type="button" className="icon-btn" aria-label="Close more menu" onClick={onClose}>
+          <button type="button" className="icon-btn" aria-label="Close more menu" onClick={onClose}>
             <X />
           </button>
         </header>
@@ -358,7 +342,7 @@ function MobileMoreSheet({
             </div>
           </button>
         </div>
-      </motion.section>
-    </motion.div>
+      </div>
+    </Modal>
   );
 }

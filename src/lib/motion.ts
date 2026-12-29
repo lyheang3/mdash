@@ -1,5 +1,8 @@
 import { useEffect, type RefObject } from 'react';
 
+export const shellSpring = { type: 'spring', stiffness: 420, damping: 34 } as const;
+export const dockProximitySpring = { mass: 0.1, stiffness: 170, damping: 14 };
+
 type Scope = RefObject<HTMLElement | null>;
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
