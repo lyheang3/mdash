@@ -149,7 +149,7 @@ function NexusApp() {
     return () => {
       emblaApi.off('select', onSelect);
     };
-  }, [emblaApi, projectView]);
+  }, [emblaApi]);
 
   // Keep Embla positioned if activeIndex changes from hash/button
   useEffect(() => {
@@ -308,11 +308,12 @@ function NexusApp() {
   }
 
   function reset() {
+    if (vaultLeaveGuardRef.current && !window.confirm('Discard unsaved private note edits?')) return;
     void mutate(async () => {
       await api.resetWorkspace();
+      vaultLeaveGuardRef.current = false;
       setRevision((n) => n + 1);
-      setInspectedId(null);
-      setSettingsOpen(false);
+      setPath(null);
       selectWorkspace(0, 'home');
     }, 'App data cleared. Vault files preserved.');
   }
@@ -394,7 +395,7 @@ function NexusApp() {
 
         {workspaceValue && (
           <Workspace.Provider value={workspaceValue}>
-            <div id="workspace-stage" className="embla" ref={emblaRef} key={revision}>
+            <div id="workspace-stage" className="embla" ref={emblaRef}>
               <div className="embla__container">
                 {WORKSPACES.map((ws, idx) => {
                   const isActive = activeIndex === idx;
@@ -409,7 +410,9 @@ function NexusApp() {
                       data-active={isActive ? 'true' : 'false'}
                       className="embla__slide"
                     >
-                      <div className="embla__slide-inner">{slideContent[idx]}</div>
+                      <div className="embla__slide-inner" key={`slide-${ws.id}-${revision}`}>
+                        {slideContent[idx]}
+                      </div>
                     </div>
                   );
                 })}
@@ -467,7 +470,7 @@ function NexusApp() {
               )}
             </Presence>
 
-            <AgentDrawer key={revision} open={agent} onCloseAgent={() => setAgent(false)} />
+            <AgentDrawer key={`agent-${revision}`} open={agent} onCloseAgent={() => setAgent(false)} />
 
             <Presence>
               {editor && data && (

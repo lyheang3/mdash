@@ -16,7 +16,7 @@ interface Options {
   port?: number;
 }
 const root = resolve(import.meta.dir, '..');
-const lan = () =>
+const lanAddresses = () =>
   Object.values(networkInterfaces()).flatMap((list) =>
     (list ?? []).filter((item) => !item.internal && item.family === 'IPv4').map((item) => item.address),
   );
@@ -52,6 +52,8 @@ function frontend(path: string) {
 
 export function createApp(options: Options = {}) {
   const port = options.port ?? Number(process.env.PORT ?? 4777);
+  const hostname = process.env.LIFEOS_HOST === '0.0.0.0' ? '0.0.0.0' : '127.0.0.1';
+  const lan = () => hostname === '0.0.0.0' ? lanAddresses() : [];
   const vaultDir = resolve(options.vaultDir ?? process.env.LIFEOS_VAULT_PATH ?? resolve(root, 'myvault'));
   const explicitIcsPath = options.icsPath ?? process.env.LIFEOS_ICS_PATH;
   const icsPath = explicitIcsPath === undefined ? resolve(root, 'data/camtech-2026-2027.ics')
@@ -64,18 +66,29 @@ export function createApp(options: Options = {}) {
     vaultDir,
   );
   const { db, seed } = store;
-  const calendar = () =>
-    db.query<{ ics: string }, []>('SELECT ics FROM calendar_imports ORDER BY rowid DESC LIMIT 1').get()
-      ?.ics ?? (icsPath && existsSync(icsPath) ? readFileSync(icsPath, 'utf8') : '');
-  function system(ics = calendar()): SystemInfo {
-    let calendarEventCount = 0;
-    let calendarError: string | undefined;
+  function calendar() {
+    const imported = db.query<{ ics: string }, []>('SELECT ics FROM calendar_imports ORDER BY rowid DESC LIMIT 1').get();
+    if (imported) return imported.ics;
+    if (!icsPath) return;
     try {
-      calendarEventCount = parseIcsEvents(ics).length;
+      return readFileSync(icsPath, 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw new RangeError('Could not read calendar file');
+    }
+  }
+  function calendarInfo() {
+    try {
+      const ics = calendar();
+      const calendarEventCount = parseIcsEvents(ics ?? '').length;
+      const calendarStatus = ics === undefined ? 'disabled' : calendarEventCount ? 'loaded' : 'empty';
+      return { ics: ics ?? '', calendarEventCount, calendarStatus } as const;
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      calendarError = error.message;
+      return { ics: '', calendarEventCount: 0, calendarStatus: 'error', calendarError: error.message } as const;
     }
+  }
+  function system({ calendarEventCount, calendarError } = calendarInfo()): SystemInfo {
     return {
       port,
       lanUrls: lan().map((ip) => 'http://' + ip + ':' + port),
@@ -103,9 +116,8 @@ export function createApp(options: Options = {}) {
   function dashboard(): DashboardResponse {
     const now = new Date();
     const todayDate = todayPhnomPenh(now);
-    const ics = calendar();
-    const info = system(ics);
-    const events = eventsInRange(info.calendarError ? '' : ics, todayDate, addDaysYmd(todayDate, 30));
+    const source = calendarInfo();
+    const events = eventsInRange(source.ics, todayDate, addDaysYmd(todayDate, 30));
     const tasks = store.tasks();
     const planned = tasks.filter((t) => t.status === 'planned');
     const allVault = listVaultFiles(vaultDir);
@@ -152,7 +164,8 @@ export function createApp(options: Options = {}) {
       notionLinks: seed.notionLinks ?? [],
       unconfirmedFlags: seed.unconfirmedFlags ?? [],
       cost: store.getCostSummary(),
-      system: info,
+      calendarStatus: source.calendarStatus,
+      system: system(source),
     };
   }
   async function api(req: Request, url: URL) {
@@ -184,7 +197,7 @@ export function createApp(options: Options = {}) {
         return store.ingestClassroom(b);
       case 'GET calendar':
         return eventsInRange(
-          calendar(),
+          calendar() ?? '',
           string(query.get('start'), true),
           string(query.get('end'), true),
         );
@@ -306,9 +319,9 @@ export function createApp(options: Options = {}) {
       );
     }
   }
-  return { fetch, store, port, close: () => db.close() };
+  return { fetch, store, hostname, port, close: () => db.close() };
 }
 if (import.meta.main) {
   const app = createApp();
-  Bun.serve({ hostname: '0.0.0.0', port: app.port, fetch: app.fetch, maxRequestBodySize: 4_000_000 });
+  Bun.serve({ hostname: app.hostname, port: app.port, fetch: app.fetch, maxRequestBodySize: 4_000_000 });
 }

@@ -26,6 +26,12 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Typecheck
+        run: bun run typecheck
+
+      - name: UI Finish Gate (count-finish)
+        run: bun run lint:ui
+
       - name: Unit tests
         run: bun test
 

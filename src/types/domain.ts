@@ -228,6 +228,7 @@ export interface DashboardResponse {
   nowPhnomPenh: string;
   todayDate: string; // YYYY-MM-DD in Asia/Phnom_Penh
   timezone: 'Asia/Phnom_Penh';
+  calendarStatus: 'disabled' | 'empty' | 'loaded' | 'error';
   nextCommitment: CalendarEvent | null;
   todayEvents: CalendarEvent[];
   upcomingEvents: CalendarEvent[];

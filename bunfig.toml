@@ -1,2 +1,2 @@
 [test]
-pathIgnorePatterns = ["**/e2e.spec.ts"]
+pathIgnorePatterns = ["**/*.spec.ts"]

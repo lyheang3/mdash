@@ -69,6 +69,7 @@ function expectEmpty(data: DashboardResponse) {
   });
   expect(data.todayEvents.some(event => event.source === 'custom')).toBe(false);
   expect(data.system.icsPath).toMatch(/\/camtech-2026-2027\.ics$/);
+  expect(data.calendarStatus).toBe('loaded');
   expect(data.system.calendarEventCount).toBeGreaterThan(0);
   expect(data.system.calendarError).toBeUndefined();
 }
@@ -388,14 +389,18 @@ test.describe('Workspace', () => {
   test('Home Lab measures a fresh health probe and shows telemetry', async ({ page }) => {
     await populate(page);
     await page.goto('/#homelab');
-    const spark = page.getByRole('slider', { name: 'Homeserver health latency sparkline' });
-    await expect(spark).toHaveAttribute('aria-valuetext', /milliseconds/);
+    const panel = page.getByRole('tabpanel');
+    const spark = panel.getByRole('slider', { name: 'Nexus API latency sparkline' });
+    await expect(spark).toHaveAttribute('aria-valuetext', /\d+\.\d milliseconds/);
     const samples = Number(await spark.getAttribute('aria-valuemax'));
     const response = page.waitForResponse('**/api/health');
     await button(page, 'Probe').click();
     expect((await response).ok()).toBe(true);
     await expect(spark).toHaveAttribute('aria-valuemax', String(samples + 1));
-    await expect(page.getByText(/^RTT \d+\.\dms$/)).toBeVisible();
+    await expect(panel.getByRole('status').filter({ hasText: /^Responding$/ })).toBeVisible();
+    expect((await dashboard(page)).system.lanUrls).toEqual([]);
+    await expect(panel.getByText('Local only', { exact: true })).toBeVisible();
+    await expect(panel.getByText(/Safari/)).toHaveCount(0);
     for (const name of ['AI Budget Ledger', 'CamTech ICS', 'Vault Notes', '/homelab Subtasks']) {
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
     }
@@ -627,20 +632,59 @@ test.describe('Workspace', () => {
     expect(before.todayTasks).toHaveLength(3);
     expect(before.habits).toHaveLength(1);
     expect(before.todayEvents.some(event => event.source === 'custom')).toBe(true);
+
+    await privateFile.click();
+    await expect(activePath).toHaveText(profile);
+    await expect(editor).toHaveValue(savedPrivate);
+    const draftMarker = 'Unsaved private draft before reset 404.';
+    const resetDraft = savedPrivate + '\n' + draftMarker;
+    await editor.fill(resetDraft);
     await button(page, 'Settings').click();
     const reset = button(page, 'Clear app data');
     await reset.click();
     await expect(page.getByText('This cannot be undone. Clear all app data?')).toBeVisible();
     expect((await dashboard(page)).todayTasks).toEqual(before.todayTasks);
+    const prompts: string[] = [];
+    page.on('dialog', dialog => {
+      prompts.push(dialog.message());
+      return prompts.length === 1 ? dialog.dismiss() : dialog.accept();
+    });
+    await reset.click();
+    const discard = 'Discard unsaved private note edits?';
+    expect(prompts).toEqual([discard]);
+    await button(page, 'Close settings').click();
+    await expect(editor).toHaveValue(resetDraft);
+    expect(await dashboard(page)).toMatchObject({
+      todayTasks: before.todayTasks, habits: before.habits, todayEvents: before.todayEvents,
+    });
+    await expect(page.locator('#workspace-stage')).toHaveCount(1);
+
+    await button(page, 'Settings').click();
+    await reset.click();
+    await expect(page.getByText('This cannot be undone. Clear all app data?')).toBeVisible();
     await reset.click();
     await expect(page.getByText('App data cleared. Vault files preserved.')).toBeVisible();
-    await expect(page.getByText(/No tasks planned/)).toBeVisible();
+    expect(prompts).toEqual([discard, discard]);
+    await selected(page, 0);
+    await expect(page.getByRole('tabpanel').getByText(/No tasks planned/)).toBeVisible();
+    await expect(page.locator('#workspace-stage')).toHaveCount(1);
+    await expect(page.locator('.embla__slide')).toHaveCount(6);
+    await expect(editor).toHaveCount(0);
+    await expect(preview).toHaveCount(0);
+    await expect(privateFile).toHaveCount(0);
+    for (const task of before.todayTasks) await expect(page.locator('body')).not.toContainText(task.title);
+    const html = await page.content();
+    expect(html).not.toContain(secret);
+    expect(html).not.toContain(draftMarker);
+    expect(html).not.toContain(profile);
     const after = await dashboard(page);
     expectEmpty(after);
     expect(after.vaultFiles).toEqual(before.vaultFiles);
     expect(after.vaultStats).toEqual(before.vaultStats);
     const note = await page.request.get('/api/vault/file', { params: { path: normal } });
     expect(await note.json()).toMatchObject({ content: saved, visibility: 'normal' });
+    const privateNote = await page.request.get('/api/vault/file', { params: { path: profile } });
+    expect(await privateNote.json()).toMatchObject({ content: savedPrivate, visibility: 'private' });
   });
 
   test('Escape closes Ask OS and both editors and returns focus', async ({ page }) => {
@@ -716,7 +760,7 @@ async function checkLayout(page: Page, name: string, width: number) {
   await expect(panel.getByRole('heading', { name, level: 1, exact: true })).toBeVisible();
   if (name === 'Vault') await expect(panel.getByTestId('vault-active-path')).toBeVisible();
   if (name === 'Calendar') await expect(button(panel, 'Delete event Robotics team check-in')).toBeVisible();
-  if (name === 'Home Lab') await expect(panel.getByText(/^RTT \d+\.\dms$/)).toBeVisible();
+  if (name === 'Home Lab') await expect(panel.getByRole('status').filter({ hasText: /^Responding$/ })).toBeVisible();
   await expect.poll(() => panel.evaluate(el => Math.round(el.getBoundingClientRect().left))).toBe(0);
   const size = await page.evaluate(async () => {
     await document.fonts.ready;
