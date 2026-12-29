@@ -1,13 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
   Calendar,
   ChevronLeft,
   ChevronRight,
-  CircleCheck,
-  Clock3,
-  ListChecks,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -17,12 +14,45 @@ import { InteractiveVelocityChart } from './InteractiveVelocityChart';
 import { SegmentedLedMeter } from './SegmentedLedMeter';
 import { PROJECTS } from '../lib/categories';
 import { api } from '../lib/api';
-import { formatEventTimeRange, formatLongDateYmd, formatShortYmd } from '../lib/date';
+import {
+  extractEventYmd,
+  formatEventTimeRange,
+  formatShortYmd,
+} from '../lib/date';
 import { useWorkspace } from '../lib/workspace';
-import type { ActivityDayCell, Task } from '../types/domain';
+import type { ActivityDayCell, CalendarEvent, Task } from '../types/domain';
 import { Segments, icons } from './AppShell';
-import { Capture, Inbox, InlineAdd, TaskRow } from './Tasks';
+import { Capture, Inbox, InlineAdd, TaskResumeActions, TaskRow } from './Tasks';
 import { EventRow } from './PlannerView';
+import './Today.css';
+
+function Commitment({ event, today, calendarError }: {
+  event: CalendarEvent | null;
+  today: string;
+  calendarError?: string;
+}) {
+  const startDay = event ? extractEventYmd(event.startAt) : today;
+  const day = startDay < today ? today : startDay;
+  return (
+    <section className="today-commitment-card" aria-labelledby="today-commitment-heading">
+      <header className="today-commitment-heading font-mono">
+        <h2 id="today-commitment-heading" className="today-card-label">Next commitment</h2>
+        {event && <span title="Phnom Penh time">UTC+7</span>}
+      </header>
+      {event ? (
+        <>
+          <strong className="today-commitment-title">{event.title}</strong>
+          <p className="today-commitment-time font-mono">
+            <time dateTime={day}>{formatShortYmd(day)}</time>
+            {' · '}{formatEventTimeRange(event, day)}
+          </p>
+        </>
+      ) : (
+        <p className="nx-muted">{calendarError ? 'Calendar unavailable' : 'No upcoming commitments'}</p>
+      )}
+    </section>
+  );
+}
 
 function breakdown(c: ActivityDayCell) {
   return (
@@ -335,13 +365,14 @@ function ProjectGrid() {
   );
 }
 
-function Queue({ tasks, active }: { tasks: Task[]; active: boolean }) {
+function Queue({ tasks, active, focusId }: { tasks: Task[]; active: boolean; focusId?: string }) {
   const [previous, setPrevious] = useState(tasks);
   const [rows, setRows] = useState(() => tasks.map((task) => ({ task, entering: false })));
   if (previous !== tasks) {
     const next = tasks.map((task) => ({ task, entering: !previous.some((t) => t.id === task.id) }));
     rows.forEach((row, i) => {
-      if (!tasks.some((t) => t.id === row.task.id)) next.splice(i, 0, row);
+      // A promoted task moves straight to its focus row, with one inspector layout ID.
+      if (row.task.id !== focusId && !tasks.some((t) => t.id === row.task.id)) next.splice(i, 0, row);
     });
     setRows(next);
     setPrevious(tasks);
@@ -358,123 +389,93 @@ function Queue({ tasks, active }: { tasks: Task[]; active: boolean }) {
   ));
 }
 
+function ResumeBanner({ task }: { task: Task }) {
+  return (
+    <div className="resume nx-row">
+      <div className="grow">
+        <strong>{task.title}</strong>
+        <p>{task.resumeNote}</p>
+      </div>
+      <TaskResumeActions taskId={task.id} />
+    </div>
+  );
+}
+
 export function HomeView({ active }: { active: boolean }) {
   const { data, event, mutate } = useWorkspace();
   const {
     todayDate: today,
-    interruptedTask: t,
+    focusTask,
+    interruptedTask,
     todayTasks,
     todayEvents,
     upcomingEvents,
-    nextCommitment: next,
+    nextCommitment,
   } = data;
+  const focusId = focusTask?.id;
+  const focusLabel = focusTask?.interruptedAt || (!focusTask && interruptedTask) ? 'Paused task' : 'Focus';
+  const queue = useMemo(
+    () => focusId ? todayTasks.filter((task) => task.id !== focusId) : todayTasks,
+    [todayTasks, focusId],
+  );
   const points = data.activityGrid.reduce((sum, cell) => sum + cell.totalPoints, 0);
-  const habitsDone = data.habits.filter((h) => h.completedToday).length;
-  const habitsTotal = data.habits.length;
-  const activeDays = data.activityGrid.filter((c) => c.state === 'active').length;
+  const habitsDone = data.habits.filter((habit) => habit.completedToday).length;
 
   return (
     <div className="stack today">
-      <div className="command-band panel reticle-panel">
+      <div className="command-band panel today-stage">
         <IndustrialShaderBackdrop />
         <div className="command-band-inner stack">
-          <header className="page-head">
-            <div>
-              <span className="os-coord font-mono">01 // TODAY · PNH · UTC+7</span>
-              <h1>Today</h1>
-            </div>
-            <span className="font-mono">{formatLongDateYmd(today)}</span>
+          <header className="today-masthead">
+            <h1>Today</h1>
+            <time dateTime={today}>{formatShortYmd(today)}</time>
+            <p className="today-summary font-mono">
+              <SubtleNumber value={todayTasks.length} /> open
+              {' · '}<SubtleNumber value={habitsDone} />/{data.habits.length} habits
+              {' · '}<SubtleNumber value={points} /> pts (16w)
+            </p>
           </header>
 
-          <div className="telemetry">
-            <div className="telemetry-cell">
-              <span className="telemetry-label font-mono">
-                <ListChecks />
-                OPEN QUEUE
-              </span>
-              <strong className="telemetry-val font-mono">
-                <SubtleNumber value={todayTasks.length} />
-              </strong>
-            </div>
-            <div className="telemetry-cell">
-              <span className="telemetry-label font-mono">
-                <Activity />
-                16W VELOCITY
-              </span>
-              <strong className="telemetry-val font-mono">
-                <SubtleNumber value={points} />
-                <small>pts · {activeDays}d</small>
-              </strong>
-            </div>
-            <div className="telemetry-cell">
-              <span className="telemetry-label font-mono">
-                <CircleCheck />
-                HABIT SYNC
-              </span>
-              <strong className="telemetry-val font-mono">
-                <span><SubtleNumber value={habitsDone} />/{habitsTotal}</span>
-              </strong>
-              <SegmentedLedMeter
-                value={habitsDone}
-                max={Math.max(1, habitsTotal)}
-                label="Habit sync"
-                tone={habitsTotal > 0 && habitsDone === habitsTotal ? 'good' : 'neutral'}
-                readout={`[${habitsTotal ? Math.round((habitsDone / habitsTotal) * 100) : 0}%]`}
-                compact
-              />
-            </div>
-            <div className="telemetry-cell">
-              <span className="telemetry-label font-mono">
-                <Clock3 />
-                NEXT SLOT
-              </span>
-              <strong className="telemetry-slot" title={next?.title}>
-                {next
-                  ? (next.startAt.slice(0, 10) > today
-                      ? formatShortYmd(next.startAt.slice(0, 10))
-                      : formatEventTimeRange(next, today, true)) +
-                    ' · ' +
-                    next.title
-                  : 'None scheduled'}
-              </strong>
-            </div>
+          <div className="today-focal-grid">
+            <section className="today-focus-card" aria-labelledby="today-focus-heading">
+              <h2 id="today-focus-heading" className="today-card-label font-mono">
+                {focusLabel}
+              </h2>
+              {focusTask ? (
+                <TaskRow key={focusId} task={focusTask} morphable={active} featured />
+              ) : interruptedTask ? (
+                <ResumeBanner task={interruptedTask} />
+              ) : (
+                <p className="nx-muted">Open a task and choose Focus to pin it here.</p>
+              )}
+            </section>
+            <Commitment event={nextCommitment} today={today} calendarError={data.system.calendarError} />
           </div>
 
           <Capture active={active} />
         </div>
       </div>
 
-      {t && (
-        <div className="panel nx-row resume">
-          <div className="grow" title={t.resumeNote ?? undefined}>
-            <strong>{t.title}</strong>
-            <p>{t.resumeNote}</p>
-          </div>
-          <button type="button" className="nx-action" onClick={() => mutate(() => api.resumeTask(t.id))}>
-            Resume
-          </button>
-          <button
-            type="button"
-            className="nx-link"
-            onClick={() => mutate(() => api.resumeTask(t.id, { clearNote: true }))}
-          >
-            Clear
-          </button>
-        </div>
+      {interruptedTask && focusTask && interruptedTask.id !== focusId && (
+        <section className="panel today-resume-panel" aria-label="Paused task">
+          <ResumeBanner task={interruptedTask} />
+        </section>
       )}
 
-      <ActivityPanel active={active} key={today} />
-
-      <div className="columns">
+      <div className="today-work-grid">
         <section className="panel section-card nx-surface" data-motion="card">
           <header className="nx-head">
             <h2>Today’s queue</h2>
-            <small className="font-mono">{todayTasks.length} open</small>
+            <small className="font-mono">{queue.length} queued</small>
           </header>
-          {todayTasks.length === 0 && (
-            <p className="empty">No tasks planned. Use @today in quick capture or plan from Inbox.</p>
+          {queue.length === 0 && (
+            <p className="empty">
+              {todayTasks.length
+                ? 'Your planned task is pinned in Focus above.'
+                : 'No tasks planned. Use @today in quick capture or plan from Inbox.'}
+            </p>
           )}
-          <Queue tasks={todayTasks} active={active} />
+          <Queue tasks={queue} active={active} focusId={focusId} />
           <Inbox morphable={active} />
           {data.doneTasks.length > 0 && (
             <Accordion title={'Completed · ' + data.doneTasks.length}>
@@ -508,16 +509,8 @@ export function HomeView({ active }: { active: boolean }) {
             </button>
           </header>
           {data.system.calendarError && <p role="alert">{data.system.calendarError}</p>}
-          {next && (
-            <div className="next">
-              <small>Next commitment</small>
-              <EventRow event={next} compact />
-            </div>
-          )}
           {!todayEvents.length && <p className="empty">No events today.</p>}
-          {todayEvents.map((e) => (
-            <EventRow key={e.id + e.startAt} event={e} day={today} />
-          ))}
+          {todayEvents.map((e) => <EventRow key={e.id + e.startAt} event={e} day={today} />)}
           {upcomingEvents.length > 0 && (
             <Accordion title={'Upcoming · ' + Math.min(6, upcomingEvents.length)}>
               {upcomingEvents.slice(0, 6).map((e) => (
@@ -527,6 +520,8 @@ export function HomeView({ active }: { active: boolean }) {
           )}
         </section>
       </div>
+
+      <ActivityPanel active={active} key={today} />
 
       <ProjectGrid />
     </div>
